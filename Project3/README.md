@@ -1,40 +1,27 @@
 # Project 3: Sequential Logic and Memory
 
-Storage elements, from a single flip-flop up to RAMs (Nand2Tetris Project 3), plus the **32-bit parts the RV32I CPU actually uses: `Reg32`, `PC` and the 32 x 32 `Regfile`**.
-
-| | |
-|---|---|
-| **Roadmap part** | Part 3 (32-bit datapath: Reg32, PC32) and Part 5 (register file) |
-| **Depends on** | Project 1 (gates, muxes, `Decoder`, `Mux8way32`), Project 2 (`Add32` in the PC) |
-| **Used by** | Project 8 (`PC` and `Regfile` in the CPU) |
-
-## Modules (`src/`)
-
-### 32-bit modules used by the CPU
-
-| Module | File | Function |
-|---|---|---|
-| `Reg32` | `reg32.v` | 32-bit register with load enable (two `Reg` of 16 bits) |
-| `PC` | `pc.v` | 32-bit program counter: reset, load, increment by **4**, hold |
-| `Regfile` | `regfile.v` | 32 registers x 32 bits, 2 read ports, 1 write port, **x0 always 0** |
-
-### Foundation modules (Nand2Tetris, 16-bit)
-
-| Module | File | Function |
-|---|---|---|
-| `Dff` | `dff.v` | 1-bit data flip-flop |
-| `Bit` | `bit.v` | 1-bit storage with load control |
-| `Reg` | `reg.v` | 16-bit register |
-| `Ram8`, `Ram64`, `Ram512`, `Ram4k`, `Ram16k` | `ram*.v` | 8 to 16384 words x 16 bits, built hierarchically |
-
-The 16-bit RAMs are kept as references for memory design. The CPU's memories are written separately in Project 6 (byte-addressable). `ram16k` is intentionally excluded from the test runner (see below).
+Storage, from a single flip-flop up to RAM (Nand2Tetris Project 3). On top of that I built the 32-bit parts the RV32I CPU needs: `Reg32`, the `PC`, and the 32 x 32 register file `Regfile`.
 
 ```text
 Dff -> Bit -> Reg -> Ram8 -> Ram64 -> Ram512 -> Ram4k -> Ram16k
                 |
-                `-> Reg32 -> Regfile (x32)
+                `-> Reg32 -> Regfile (32 registers)
                           `-> PC
 ```
+
+## Modules (`src/`)
+
+| Module | Function |
+|---|---|
+| `Dff` | 1-bit data flip-flop |
+| `Bit` | 1-bit storage with a load control |
+| `Reg` | 16-bit register |
+| `Ram8`, `Ram64`, `Ram512`, `Ram4k`, `Ram16k` | 8 to 16384 words of 16 bits, each built from the smaller one |
+| `Reg32` | 32-bit register with load enable (two 16-bit `Reg`) |
+| `PC` | 32-bit program counter: reset, load, increment by 4, hold |
+| `Regfile` | 32 registers x 32 bits, 2 read ports, 1 write port, x0 always 0 |
+
+The 16-bit RAMs are there as a reference for memory design. The CPU's own memories are separate and byte-addressable (Project 6).
 
 ## PC
 
@@ -42,16 +29,16 @@ Dff -> Bit -> Reg -> Ram8 -> Ram64 -> Ram512 -> Ram4k -> Ram16k
 PC(in[31:0], ld, inc, rst, clk) -> out[31:0]
 ```
 
-Priority: **reset > load > increment > hold**. On the rising clock edge:
+Priority is reset, then load, then increment, then hold. On the rising clock edge:
 
 | `rst` | `ld` | `inc` | Next PC |
 |---|---|---|---|
-| 1 | x | x | `0` |
+| 1 | x | x | 0 |
 | 0 | 1 | x | `in` |
 | 0 | 0 | 1 | `out + 4` |
-| 0 | 0 | 0 | `out` (hold) |
+| 0 | 0 | 0 | `out` |
 
-The increment is 4, not 1, because RV32I is byte-addressed and instructions are 4 bytes. In the CPU (Project 8), `ld = 1` and `inc = 0` every cycle, and `in` is the `next_pc` chosen by `NextPc` (Project 7).
+It increments by 4 because RV32I is byte-addressed and every instruction is 4 bytes. In the CPU (Project 8) I keep `ld = 1` and `inc = 0` and feed it the next PC computed by the branch logic from Project 7.
 
 ## Regfile
 
@@ -60,33 +47,33 @@ Regfile(clk, reg_write, rs1[4:0], rs2[4:0], rd[4:0], write_data[31:0])
     -> read_data1[31:0], read_data2[31:0]
 ```
 
-- **Write:** on the rising edge when `reg_write = 1`, register `rd` loads `write_data`. Write selection uses a two-level decoder: `rd[4:3]` picks one of four groups of eight, then `rd[2:0]` picks the register.
-- **Read:** two independent combinational read ports built from `Mux8way32` trees (`rs1[2:0]` / `rs2[2:0]` inside a group, `rs1[4:3]` / `rs2[4:3]` across groups).
-- **x0:** register 0 is a `Reg32` that always loads constant 0, so writes to x0 have no effect and reads of x0 return 0.
+- **Write:** on the rising edge with `reg_write = 1`, register `rd` takes `write_data`. A two-level decoder picks the register: `rd[4:3]` selects one of four groups of eight, then `rd[2:0]` selects one inside the group.
+- **Read:** two independent combinational read ports built from `Mux8way32` trees (low three bits select inside a group, top two bits select the group).
+- **x0:** register 0 always loads the constant 0, so writes to it do nothing and reads return 0.
 
-## RAM16K (foundation)
+## Ram16k
 
-16,384 words x 16 bits, 14-bit address. The upper two address bits select one of four `Ram4k` blocks through `Dmux4way` / `Mux4way16`:
+16384 words of 16 bits with a 14-bit address. The top two address bits pick one of four `Ram4k` blocks:
 
 ```text
 address[13:12] -> Dmux4way -> 4 x Ram4k -> Mux4way16 -> out
 ```
 
-It was verified with the official Nand2Tetris Hardware Simulator (supplied test script and compare file matched).
+I also checked it with the official Nand2Tetris Hardware Simulator, using the supplied test script and compare file; the output matched.
 
-## Verification (`tb/`)
+## Testing (`tb/`)
 
-| Testbench | Covers |
+| Testbench | What it checks |
 |---|---|
-| `dff_tb.v`, `bit_tb.v`, `reg_tb.v` | Load, hold and edge behavior of the 1-bit and 16-bit storage |
-| `ram8_tb.v` ... `ram4k_tb.v`, `ram16k_tb.v` | Read/write of every RAM level |
-| `reg32_tb.v` | 10 cases: load 0, load all ones, hold when `ld = 0`, input changes just before/after the clock edge, different upper/lower 16-bit patterns, rapid input changes while holding |
-| `pc_tb.v` | 20 cases: reset, reset priority over load/increment/both, load, load priority over increment, increment by 4, hold, input changes around the clock edge, overflow wraparound |
-| `regfile_tb.v` | 20 cases: x0 reads 0, writes to x1, x8, x15, x16, x23, x31, overwrite, `reg_write = 0` holds, writes to x0 ignored, all-zero and all-ones data, simultaneous reads of two registers, read address changes without writes |
+| `dff_tb.v`, `bit_tb.v`, `reg_tb.v` | Load, hold and clock-edge behavior |
+| `ram8_tb.v` to `ram4k_tb.v`, `ram16k_tb.v` | Reading and writing at each RAM level |
+| `reg32_tb.v` | 10 cases: load 0, load all ones, hold when `ld = 0`, input changing just before and after the clock edge, different upper and lower halves, rapid input changes while holding |
+| `pc_tb.v` | 20 cases: reset, reset beating load and increment, load, load beating increment, increment by 4, hold, input changes around the clock edge, overflow wraparound |
+| `regfile_tb.v` | 20 cases: x0 reads 0, writes to x1, x8, x15, x16, x23 and x31, overwrite, `reg_write = 0` holds the value, writes to x0 ignored, all-zero and all-one data, reading two registers at once, changing read addresses without writing |
 
 ## Running the tests
 
-From the repository root (PowerShell):
+From the repository root in PowerShell:
 
 ```powershell
 .\run_test.bat Project3 reg32
@@ -101,4 +88,4 @@ From the repository root (PowerShell):
 .\run_test.bat Project3 ram4k
 ```
 
-`ram16k` is intentionally excluded from the runner (the legacy 16-bit RAM simulation is not needed for the RV32I CPU); running it prints a message and exits with code 2. The runner compiles only the modules each test needs. Output goes to `Project3/sim/` (ignored by Git).
+`ram16k` is left out of the runner on purpose, since the old 16-bit RAM simulation is not needed for the RV32I CPU.

@@ -1,15 +1,6 @@
 # Project 8: RV32I Single-Cycle CPU
 
-`Rv32iCpu` connects every earlier part into a working processor. Every instruction completes in one clock cycle.
-
-| | |
-|---|---|
-| **Roadmap part** | Part 10 (CPU integration) and Part 11 (verification) |
-| **Depends on** | Projects 1-7 |
-| **Used by** | Project 9 (real programs); later: memory map, FPGA |
-| **Test module** | `cpu` |
-
-## Module (`src/rv32i_cpu.v`)
+This is where everything comes together. `Rv32iCpu` connects all the earlier parts into a working processor in which every instruction finishes in one clock cycle.
 
 ```text
 Rv32iCpu #(PROGRAM = "") (clk, rst)
@@ -20,11 +11,11 @@ Rv32iCpu #(PROGRAM = "") (clk, rst)
 |---|---|
 | `PROGRAM` | Hex file loaded into instruction memory (one 32-bit word per line) |
 | `clk` | Clock |
-| `rst` | Synchronous reset: forces the PC to 0 |
+| `rst` | Reset: forces the PC to 0 |
 | `dbg_pc`, `dbg_instr` | Current PC and instruction |
-| `dbg_reg_write`, `dbg_rd`, `dbg_wb` | Register write being committed this cycle (used by testbenches) |
+| `dbg_reg_write`, `dbg_rd`, `dbg_wb` | The register write being committed this cycle (used by the testbenches) |
 
-### Datapath
+## Datapath
 
 ```text
 PC -> InstrMem -> InstrDecoder -> ControlUnit -> control signals
@@ -37,52 +28,52 @@ PC -> InstrMem -> InstrDecoder -> ControlUnit -> control signals
 
 | Stage | Modules | From |
 |---|---|---|
-| Fetch | `PC` (loaded with `next_pc` every cycle, reset to 0), `InstrMem` | Projects 3, 6 |
+| Fetch | `PC` (loaded with the next PC every cycle, reset to 0), `InstrMem` | Projects 3, 6 |
 | Decode | `InstrDecoder`, `ImmGen`, `ControlUnit` | Projects 4, 5 |
-| Register file | `Regfile` | Project 3 |
+| Registers | `Regfile` | Project 3 |
 | Execute | `Alu32` | Project 2 |
-| Memory | `DataMem` (LW / SW) | Project 6 |
+| Memory | `DataMem` (LW, SW) | Project 6 |
 | Next PC | `BranchCond`, `NextPc` | Project 7 |
 
-Datapath selects:
+The selectors:
 
-- ALU input A (`alu_src_a`): `00` rs1, `01` PC (AUIPC), `10` constant 0 (LUI).
+- ALU input A (`alu_src_a`): `00` rs1, `01` PC (for AUIPC), `10` constant 0 (for LUI).
 - ALU input B (`alu_src_b`): `0` rs2, `1` immediate.
-- Write-back (`result_src`): `00` ALU result, `01` memory data (LW), `10` PC + 4 (JAL / JALR).
-- Next PC: PC + 4, or PC + immediate (taken branch, JAL), or `(rs1 + imm) & ~1` (JALR).
+- Write-back (`result_src`): `00` ALU result, `01` memory data (LW), `10` PC + 4 (JAL and JALR).
+- Next PC: `PC + 4`, or `PC + immediate` (taken branch, JAL), or `(rs1 + imm) & ~1` (JALR).
 
-### Supported instructions
+## Supported instructions
 
 ADD SUB AND OR XOR SLL SRL SRA SLT SLTU, ADDI ANDI ORI XORI SLTI SLTIU SLLI SRLI SRAI, LW SW, BEQ BNE BLT BGE BLTU BGEU, JAL JALR, LUI AUIPC.
 
-Not supported: LB LH LBU LHU SB SH, FENCE, ECALL, EBREAK, CSR, M/A/F/D. Unknown opcodes execute as a NOP.
+Not supported yet: LB LH LBU LHU SB SH, FENCE, ECALL, EBREAK, CSR and the M/A/F/D extensions. An unknown opcode runs as a NOP.
 
-## Verification
+## Testing
 
-`tb/cpu_tb.v` runs `tb/test_prog.hex` (listing in `tb/test_prog.asm`). The program uses every supported instruction type: R-type and I-type ALU operations, shifts, SLT/SLTU, LUI, AUIPC, SW/LW, taken and not-taken branches of all six kinds (forward and backward), a loop, JAL, JALR (including a target with bit 0 set), and a write to x0.
+`tb/cpu_tb.v` runs `tb/test_prog.hex` (the listing is in `tb/test_prog.asm`). The program uses every kind of supported instruction: R-type and I-type ALU operations, shifts, SLT and SLTU, LUI, AUIPC, SW and LW, taken and not-taken branches of all six kinds (forward and backward), a small loop, JAL, JALR (including a target with bit 0 set) and a write to x0.
 
-Every register write the CPU commits is recorded in a shadow register file. At the end the testbench compares:
+The testbench records every register write the CPU commits in a shadow register file. At the end it compares:
 
 - all 32 registers,
-- the two stored words in data memory (`mem[0x100]`, `mem[0x104]`),
-- the final PC (the program ends in a `jal x0, Lend` halt loop),
+- the two stored words in data memory (`mem[0x100]` and `mem[0x104]`),
+- the final PC (the program ends in a `jal x0, Lend` loop),
 
-against a software RV32I reference model.
+against a software model of RV32I.
 
-**Result:** `Rv32iCpu Test: 35/35 PASSED` (32 registers + 2 memory words + final PC).
+Result: `Rv32iCpu Test: 35/35 PASSED` (32 registers, 2 memory words and the final PC).
 
 ## Running the test
 
-From the repository root (PowerShell, Icarus Verilog on PATH):
+From the repository root in PowerShell:
 
 ```powershell
 .\run_test.bat Project8 cpu
 ```
 
-A passing run ends with `ALL TESTS PASSED`. You will see a harmless warning `$readmemh ... Not enough words in the file for the requested range [0:1023]`: the program is shorter than the 1024-word instruction memory and the rest is filled with NOPs.
+A good run ends with `ALL TESTS PASSED`. The `Not enough words in the file for the requested range [0:1023]` warning is harmless: the program is shorter than the 1024-word instruction memory and the rest is NOPs.
 
-## Limitations / next steps
+## Still to do
 
-- No byte/halfword loads and stores yet (LB LH LBU LHU SB SH).
-- No memory-mapped I/O yet (Part 13), no FPGA top module (Part 14).
-- Waveform (GTKWave) analysis of the CPU is still to do.
+- Byte and halfword loads and stores (LB LH LBU LHU SB SH).
+- Memory map and memory-mapped I/O, then an FPGA top module.
+- GTKWave waveform analysis of the CPU.

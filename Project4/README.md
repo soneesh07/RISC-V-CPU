@@ -1,11 +1,6 @@
 # Project 4: Instruction Decoder and Immediate Generator
 
-| | |
-|---|---|
-| **Roadmap part** | Part 6 (instruction decoder and immediate generator) |
-| **Depends on** | Project 1 (`Mux8way32`) |
-| **Used by** | Project 5 (decoder fields), Project 8 (decoder and `ImmGen` in the CPU) |
-| **Test modules** | `instr_decoder`, `ImmGen` |
+Part of the CPU roadmap: instruction decoder and immediate generator. Uses `Mux8way32` from Project 1; used by the control unit (Project 5) and the CPU (Project 8).
 
 RV32I front-end blocks of the CPU, written in Verilog:
 

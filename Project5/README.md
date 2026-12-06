@@ -1,11 +1,6 @@
 # Project 5: Control Unit
 
-| | |
-|---|---|
-| **Roadmap part** | Part 7 (control unit) |
-| **Depends on** | Project 4 (decoder, for the full-instruction test) |
-| **Used by** | Project 8 (`ControlUnit` in the CPU) |
-| **Test modules** | `main_control`, `alu_control`, `control_unit` |
+Part of the CPU roadmap: control unit. Used by the CPU (Project 8); the full-instruction test also uses the decoder from Project 4.
 
 RV32I control logic for the single-cycle CPU, written in Verilog.
 
@@ -29,7 +24,7 @@ instruction -> InstrDecoder (Project4) -> opcode ---------------> MainControl --
 |---|---|
 | R-type ALU | ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU |
 | I-type ALU | ADDI, ANDI, ORI, XORI, SLTI, SLTIU, SLLI, SRLI, SRAI |
-| Loads / stores | LW, SW (byte and halfword variants LB, LH, SB, SH are not implemented yet) |
+| Loads / stores | LW, SW (byte and halfword variants LB, LH, SB, SH are not done yet) |
 | Branches | BEQ, BNE, BLT, BGE, BLTU, BGEU |
 | Jumps | JAL, JALR |
 | Upper immediates | LUI, AUIPC |
