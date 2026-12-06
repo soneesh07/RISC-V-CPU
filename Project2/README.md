@@ -1,25 +1,6 @@
 # Project 2: Arithmetic and the ALU
 
-Binary adders and two ALUs: the 16-bit Hack ALU from Nand2Tetris (foundation), and the **32-bit RV32I ALU (`Alu32`)** used by the CPU.
-
-| | |
-|---|---|
-| **Roadmap part** | Part 3 (32-bit datapath) and Part 4 (RV32I ALU) |
-| **Depends on** | Project 1 (gates, `And16`, `Or16`, `Xor`) |
-| **Used by** | Project 3 (`PC` uses `Add32`), Project 8 (`Alu32` in the CPU) |
-
-## Modules (`src/`)
-
-| Module | File | Function |
-|---|---|---|
-| `Halfadder` | `halfadder.v` | 1-bit add: `sum = a ^ b`, `carry = a & b` |
-| `Fulladder` | `fulladder.v` | 1-bit add with carry-in (two half adders + OR) |
-| `Add16` | `add16.v` | 16-bit ripple-carry adder |
-| `Inc16` | `inc16.v` | 16-bit incrementer (`in + 1`) |
-| `Alu` | `alu.v` | Hack ALU: 16-bit, 6 control bits, 18 functions, `zr` / `ng` flags |
-| `Add32c` | `add32c.v` | 32-bit ripple-carry adder with carry-in and carry-out (32 full adders) |
-| `Add32` | `add32.v` | 32-bit adder, no carry-in (wrapper around `Add32c` with `cin = 0`) |
-| **`Alu32`** | `alu32.v` | **RV32I ALU: 10 operations + zero flag** |
+Adders and two ALUs. First the 16-bit Hack ALU from Nand2Tetris, then the 32-bit RV32I ALU (`Alu32`) that the CPU actually uses.
 
 ```text
 Project 1 gates
@@ -28,7 +9,20 @@ Project 1 gates
                           `----- Alu32 (RV32I, 32-bit)
 ```
 
-## Alu32 (the CPU's ALU)
+## Modules (`src/`)
+
+| Module | Function |
+|---|---|
+| `Halfadder` | Adds two bits: `sum = a ^ b`, `carry = a & b` |
+| `Fulladder` | Adds two bits and a carry-in (two half adders and an OR) |
+| `Add16` | 16-bit ripple-carry adder |
+| `Inc16` | Adds 1 to a 16-bit value |
+| `Alu` | Hack ALU: 16-bit, six control bits, 18 functions, `zr` and `ng` flags |
+| `Add32c` | 32-bit ripple-carry adder with carry-in and carry-out |
+| `Add32` | 32-bit adder without carry-in (`Add32c` with `cin = 0`) |
+| `Alu32` | RV32I ALU: 10 operations and a zero flag |
+
+## Alu32
 
 ```text
 Alu32(a[31:0], b[31:0], alu_ctrl[3:0]) -> out[31:0], zero
@@ -37,26 +31,25 @@ Alu32(a[31:0], b[31:0], alu_ctrl[3:0]) -> out[31:0], zero
 | `alu_ctrl` | Operation | Result |
 |---|---|---|
 | `0000` | ADD | `a + b` |
-| `0001` | SUB | `a - b` (computed as `a + ~b + 1` on the same adder) |
+| `0001` | SUB | `a - b` (done as `a + ~b + 1` on the same adder) |
 | `0010` | AND | `a & b` |
 | `0011` | OR | `a \| b` |
 | `0100` | XOR | `a ^ b` |
 | `0101` | SLL | `a << b[4:0]` |
 | `0110` | SRL | `a >> b[4:0]` (logical) |
 | `0111` | SRA | `a >>> b[4:0]` (arithmetic, keeps the sign) |
-| `1000` | SLT | `1` if `a < b` signed, else `0` |
-| `1001` | SLTU | `1` if `a < b` unsigned, else `0` |
-| other | | `0` |
+| `1000` | SLT | 1 if `a < b` signed, else 0 |
+| `1001` | SLTU | 1 if `a < b` unsigned, else 0 |
 
-- `zero = 1` when `out == 0`.
-- Shift amount is only the low 5 bits of `b`.
-- The same `alu_ctrl` encoding is produced by `AluControl` in Project 5.
-- Branch use: BEQ/BNE run SUB and look at `zero`; BLT/BGE run SLT and BLTU/BGEU run SLTU and look at `out[0]`.
-- ADD/SUB share one adder: when `alu_ctrl == 0001`, `b` is inverted (32 XOR gates) and the carry-in is set to 1.
+- `zero` is 1 when `out == 0`.
+- Only the low 5 bits of `b` are used as the shift amount.
+- ADD and SUB share one adder: for SUB, `b` is inverted with XOR gates and the carry-in is set to 1.
+- Branches use it like this: BEQ/BNE do SUB and look at `zero`; BLT/BGE do SLT and BLTU/BGEU do SLTU and look at `out[0]`.
+- The `alu_ctrl` encoding is the one the control unit (Project 5) produces.
 
-## Hack ALU (`Alu`, 16-bit, foundation)
+## Hack ALU (`Alu`)
 
-Inputs `a`, `b` (16-bit) and control bits `zx nx zy ny f no`. Processing order:
+Inputs `a` and `b` (16-bit) and control bits `zx nx zy ny f no`. The inputs are optionally zeroed and negated, then either ANDed or added (`f`), and the result is optionally negated (`no`).
 
 ```text
 a -> zero(zx) -> negate(nx) --+
@@ -85,25 +78,23 @@ b -> zero(zy) -> negate(ny) --+
 | `a&b` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `a\|b` | 0 | 1 | 0 | 1 | 0 | 1 |
 
-Flags: `zr = 1` when `out == 0`; `ng = out[15]` (negative in two's complement).
+Flags: `zr` is 1 when `out == 0`, and `ng` is `out[15]` (negative in two's complement).
 
-## Verification (`tb/`)
+## Testing (`tb/`)
 
-All testbenches are self-checking (`PASS` / `FAIL` per case).
-
-| Testbench | Covers |
+| Testbench | What it checks |
 |---|---|
 | `halfadder_tb.v` | All 4 input combinations |
 | `fulladder_tb.v` | All 8 input combinations |
-| `add16_tb.v` | Arithmetic and carry cases |
-| `inc16_tb.v` | Normal, boundary, and wraparound |
-| `alu_tb.v` | All 18 Hack ALU functions, checking `out`, `zr`, `ng` |
-| `add32_tb.v` | 12 groups: zero, basic, max + 0, carry from bit 15 into 16, carry through the upper half and all 32 bits, max + max, alternating patterns, mixed values |
-| `alu32_tb.v` | Every operation (ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU) with edge cases such as `-2^31 < 0`, signed vs unsigned comparison, and the zero flag |
+| `add16_tb.v` | Addition and carry cases |
+| `inc16_tb.v` | Normal, boundary and wraparound |
+| `alu_tb.v` | All 18 Hack ALU functions, checking `out`, `zr` and `ng` |
+| `add32_tb.v` | Zero, basic sums, max + 0, carry from bit 15 into bit 16, carry through the upper half and all 32 bits, max + max, alternating patterns, mixed values |
+| `alu32_tb.v` | Every operation with edge cases such as `-2^31 < 0`, signed vs unsigned comparison, and the zero flag |
 
 ## Running the tests
 
-From the repository root (PowerShell):
+From the repository root in PowerShell:
 
 ```powershell
 .\run_test.bat Project2 halfadder
@@ -114,5 +105,3 @@ From the repository root (PowerShell):
 .\run_test.bat Project2 add32
 .\run_test.bat Project2 alu32
 ```
-
-The runner compiles `Project1/src` and `Project2/src` together with the testbench. Output goes to `Project2/sim/` (ignored by Git).
