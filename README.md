@@ -6,7 +6,7 @@ A 32-bit RISC-V processor design project using Verilog HDL, focused on digital l
 
 This project aims to develop a 32-bit RISC-V CPU from foundational digital logic and arithmetic components to a functioning processor. It builds on concepts explored through Nand2Tetris while targeting the RISC-V instruction set architecture (ISA).
 
-**Status:** In development. The 32-bit datapath building blocks (Mux32, Add32, Reg32, PC, ALU32, Register File), the instruction decoder, the immediate generator and the control unit are implemented and pass their testbenches. The memories (`Project6/`) are done and tested; branch/next-PC logic (`Project7/`) is written. CPU integration is not started yet.
+**Status:** In development. The 32-bit datapath building blocks (Mux32, Add32, Reg32, PC, ALU32, Register File), the instruction decoder, the immediate generator and the control unit are implemented and pass their testbenches. The memories (`Project6/`) are done and tested; branch/next-PC logic (`Project7/`) is done and tested. The single-cycle CPU (`Project8/`) and real-program tests (`Project9/`) are written; run `Project8 cpu` and `Project9 programs` to confirm.
 
 ### Progress
 
@@ -20,8 +20,9 @@ This project aims to develop a 32-bit RISC-V CPU from foundational digital logic
 | Control unit: main control and ALU control (`Project5/`) | Done, tested (checked against real assembled instructions) |
 | Memories: instruction memory + data memory, LW/SW (`Project6/`) | Done, tested |
 | Branch condition and next-PC logic (`Project7/`) | Done, tested |
-| CPU integration | Next |
-| Programs, FPGA | Not started |
+| Single-cycle CPU integration (`Project8/`) | Done, tested |
+| Assembler flow and real programs (`Project9/`) | Done, tested |
+| FPGA | Not started |
 
 ## Repository Contents
 
@@ -34,6 +35,8 @@ The public repository currently contains:
 - `Project5/` — RV32I control unit (main control and ALU control).
 - `Project6/` — Instruction memory and byte-addressable data memory.
 - `Project7/` — Branch condition and next-PC logic.
+- `Project8/` — RV32I single-cycle CPU and end-to-end program test.
+- `Project9/` — Assembler, reference simulator and four real programs that run on the CPU.
 - `run_test.bat` — Windows batch script for running tests.
 - `.gitignore` — Git ignore configuration.
 

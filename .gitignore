@@ -17,3 +17,5 @@ Project3/sim/*
 
 # Compiled Icarus output
 *.vvp
+
+__pycache__/

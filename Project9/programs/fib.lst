@@ -1,0 +1,16 @@
+  0000: 00000293   li   t0, 0          # a = F(i)
+  0004: 00100313   li   t1, 1          # b = F(i+1)
+  0008: 20000e13   li   t3, 0x200      # pointer
+  000c: 00000e93   li   t4, 0          # i
+  0010: 00b00f13   li   t5, 11         # count
+loop:
+  0014: 005e2023   sw   t0, 0(t3)
+  0018: 004e0e13   addi t3, t3, 4
+  001c: 006283b3   add  t2, t0, t1
+  0020: 00030293   mv   t0, t1
+  0024: 00038313   mv   t1, t2
+  0028: 001e8e93   addi t4, t4, 1
+  002c: ffeec4e3   blt  t4, t5, loop
+  0030: ffce2503   lw   a0, -4(t3)     # last stored value = F(10)
+done:
+  0034: 0000006f   j    done
