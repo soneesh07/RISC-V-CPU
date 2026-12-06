@@ -1,305 +1,109 @@
-# Nand2Tetris — Project 2: Boolean Arithmetic
+# Project 2: Arithmetic and the ALU
 
-## Overview
+Binary adders and two ALUs: the 16-bit Hack ALU from Nand2Tetris (foundation), and the **32-bit RV32I ALU (`Alu32`)** used by the CPU.
 
-Project 2 focuses on building the arithmetic section of the Hack computer from smaller digital components.
+| | |
+|---|---|
+| **Roadmap part** | Part 3 (32-bit datapath) and Part 4 (RV32I ALU) |
+| **Depends on** | Project 1 (gates, `And16`, `Or16`, `Xor`) |
+| **Used by** | Project 3 (`PC` uses `Add32`), Project 8 (`Alu32` in the CPU) |
 
-The project starts with basic binary addition and progressively builds a 16-bit arithmetic unit and finally a complete ALU.
+## Modules (`src/`)
 
-## Repository Structure
-
-```text
-Nand2Tetris/
-├── run_test.bat
-├── Project1/
-└── Project2/
-        ├── src/
-        │   ├── halfadder.v
-        │   ├── fulladder.v
-        │   ├── add16.v
-        │   ├── inc16.v
-        │   └── alu.v
-        │
-        └── tb/
-            ├── halfadder_tb.v
-            ├── fulladder_tb.v
-            ├── add16_tb.v
-            ├── inc16_tb.v
-            └── alu_tb.v
-``` 
-
-## Objectives
-
-- Implement binary addition using HalfAdders and FullAdders.
-- Build a 16-bit ripple-carry adder.
-- Implement a 16-bit incrementer.
-- Understand two's-complement arithmetic and signed numbers.
-- Build the Hack ALU using combinational components.
-- Verify all implemented circuits using Verilog testbenches.
-
-## Architecture
-
-The chips are built hierarchically:
+| Module | File | Function |
+|---|---|---|
+| `Halfadder` | `halfadder.v` | 1-bit add: `sum = a ^ b`, `carry = a & b` |
+| `Fulladder` | `fulladder.v` | 1-bit add with carry-in (two half adders + OR) |
+| `Add16` | `add16.v` | 16-bit ripple-carry adder |
+| `Inc16` | `inc16.v` | 16-bit incrementer (`in + 1`) |
+| `Alu` | `alu.v` | Hack ALU: 16-bit, 6 control bits, 18 functions, `zr` / `ng` flags |
+| `Add32c` | `add32c.v` | 32-bit ripple-carry adder with carry-in and carry-out (32 full adders) |
+| `Add32` | `add32.v` | 32-bit adder, no carry-in (wrapper around `Add32c` with `cin = 0`) |
+| **`Alu32`** | `alu32.v` | **RV32I ALU: 10 operations + zero flag** |
 
 ```text
-Project 1 Gates
-      │
-      ▼
-  HalfAdder
-      │
-      ▼
-  FullAdder
-      │
-      ▼
-    Add16
-      │
-      ▼
-    Inc16
-      │
-      ▼
-     ALU
-````
-
-Each higher-level component reuses previously implemented components instead of rebuilding them from individual gates.
-
-## Chips Implemented
-
-| Chip      | Description                                                     |
-| --------- | --------------------------------------------------------------- |
-| HalfAdder | Adds two 1-bit values and produces sum and carry                |
-| FullAdder | Adds two bits and an input carry                                |
-| Add16     | Adds two 16-bit values                                          |
-| Inc16     | Increments a 16-bit value by 1                                  |
-| ALU       | Performs arithmetic and logical operations on two 16-bit inputs |
-
----
-
-## HalfAdder
-
-The HalfAdder performs:
-
-$$
-sum = a \oplus b
-$$
-
-$$
-carry = a \land b
-$$
-
-It was implemented using the `Xor` and `And` gates from Project 1.
-
-All four possible input combinations were tested.
-
----
-
-## FullAdder
-
-The FullAdder adds:
-
-* `a`
-* `b`
-* `cin`
-
-and produces:
-
-* `sum`
-* `carry`
-
-It was constructed using two HalfAdders and an OR gate.
-
-```text
-        ┌─────────────┐
-a ─────►│             │
-b ─────►│ HalfAdder 1 ├──► sum1
-        │             │
-        └──────┬──────┘
-               │
-               ▼
-        ┌─────────────┐
-cin ───►│ HalfAdder 2 ├──► sum
-        └──────┬──────┘
-               │
-               ▼
-          OR ──► carry
+Project 1 gates
+   |-- Halfadder -- Fulladder -- Add16 -- Inc16 -- Alu (Hack, 16-bit)
+   `-- Fulladder x32 -- Add32c -- Add32
+                          `----- Alu32 (RV32I, 32-bit)
 ```
 
-All 8 possible input combinations were tested.
-
----
-
-## Add16
-
-`Add16` performs:
-
-$$
-out = a+b
-$$
-
-It is constructed using:
-
-* 1 HalfAdder for the least significant bit
-* 15 FullAdders for the remaining bits
-
-The carry from each bit is propagated to the next bit.
+## Alu32 (the CPU's ALU)
 
 ```text
-a[0], b[0]   → HalfAdder  → out[0]
-                    │
-                  carry
-                    ↓
-a[1], b[1]   → FullAdder  → out[1]
-                    │
-                    ↓
-                   ...
-                    ↓
-a[15], b[15] → FullAdder  → out[15]
+Alu32(a[31:0], b[31:0], alu_ctrl[3:0]) -> out[31:0], zero
 ```
 
-The final carry beyond the 16-bit output is discarded.
+| `alu_ctrl` | Operation | Result |
+|---|---|---|
+| `0000` | ADD | `a + b` |
+| `0001` | SUB | `a - b` (computed as `a + ~b + 1` on the same adder) |
+| `0010` | AND | `a & b` |
+| `0011` | OR | `a \| b` |
+| `0100` | XOR | `a ^ b` |
+| `0101` | SLL | `a << b[4:0]` |
+| `0110` | SRL | `a >> b[4:0]` (logical) |
+| `0111` | SRA | `a >>> b[4:0]` (arithmetic, keeps the sign) |
+| `1000` | SLT | `1` if `a < b` signed, else `0` |
+| `1001` | SLTU | `1` if `a < b` unsigned, else `0` |
+| other | | `0` |
 
----
+- `zero = 1` when `out == 0`.
+- Shift amount is only the low 5 bits of `b`.
+- The same `alu_ctrl` encoding is produced by `AluControl` in Project 5.
+- Branch use: BEQ/BNE run SUB and look at `zero`; BLT/BGE run SLT and BLTU/BGEU run SLTU and look at `out[0]`.
+- ADD/SUB share one adder: when `alu_ctrl == 0001`, `b` is inverted (32 XOR gates) and the carry-in is set to 1.
 
-## Inc16
+## Hack ALU (`Alu`, 16-bit, foundation)
 
-`Inc16` performs:
-
-$$
-out = in+1
-$$
-
-It was implemented using `Add16` with the constant:
+Inputs `a`, `b` (16-bit) and control bits `zx nx zy ny f no`. Processing order:
 
 ```text
-0000000000000001
+a -> zero(zx) -> negate(nx) --+
+                              +--> AND / ADD (f) -> negate(no) -> out
+b -> zero(zy) -> negate(ny) --+
 ```
 
-Test cases included normal increments, boundary values, and 16-bit wraparound.
+| Function | zx | nx | zy | ny | f | no |
+|---|--:|--:|--:|--:|--:|--:|
+| `0` | 1 | 0 | 1 | 0 | 1 | 0 |
+| `1` | 1 | 1 | 1 | 1 | 1 | 1 |
+| `-1` | 1 | 1 | 1 | 0 | 1 | 0 |
+| `a` | 0 | 0 | 1 | 1 | 0 | 0 |
+| `b` | 1 | 1 | 0 | 0 | 0 | 0 |
+| `!a` | 0 | 0 | 1 | 1 | 0 | 1 |
+| `!b` | 1 | 1 | 0 | 0 | 0 | 1 |
+| `-a` | 0 | 0 | 1 | 1 | 1 | 1 |
+| `-b` | 1 | 1 | 0 | 0 | 1 | 1 |
+| `a+1` | 0 | 1 | 1 | 1 | 1 | 1 |
+| `b+1` | 1 | 1 | 0 | 1 | 1 | 1 |
+| `a-1` | 0 | 0 | 1 | 1 | 1 | 0 |
+| `b-1` | 1 | 1 | 0 | 0 | 1 | 0 |
+| `a+b` | 0 | 0 | 0 | 0 | 1 | 0 |
+| `a-b` | 0 | 1 | 0 | 0 | 1 | 1 |
+| `b-a` | 0 | 0 | 0 | 1 | 1 | 1 |
+| `a&b` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `a\|b` | 0 | 1 | 0 | 1 | 0 | 1 |
 
----
+Flags: `zr = 1` when `out == 0`; `ng = out[15]` (negative in two's complement).
 
-# ALU
+## Verification (`tb/`)
 
-The ALU is the main component of Project 2.
+All testbenches are self-checking (`PASS` / `FAIL` per case).
 
-### Inputs
+| Testbench | Covers |
+|---|---|
+| `halfadder_tb.v` | All 4 input combinations |
+| `fulladder_tb.v` | All 8 input combinations |
+| `add16_tb.v` | Arithmetic and carry cases |
+| `inc16_tb.v` | Normal, boundary, and wraparound |
+| `alu_tb.v` | All 18 Hack ALU functions, checking `out`, `zr`, `ng` |
+| `add32_tb.v` | 12 groups: zero, basic, max + 0, carry from bit 15 into 16, carry through the upper half and all 32 bits, max + max, alternating patterns, mixed values |
+| `alu32_tb.v` | Every operation (ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU) with edge cases such as `-2^31 < 0`, signed vs unsigned comparison, and the zero flag |
 
-```text
-x[16]
-y[16]
+## Running the tests
 
-zx
-nx
-zy
-ny
-f
-no
-```
-
-### Outputs
-
-```text
-out[16]
-zr
-ng
-```
-
-### Control Bits
-
-| Control Bit | Function                      |
-| ----------- | ----------------------------- |
-| `zx`        | Zero the `x` input            |
-| `nx`        | Negate the `x` input          |
-| `zy`        | Zero the `y` input            |
-| `ny`        | Negate the `y` input          |
-| `f`         | Select AND (`0`) or ADD (`1`) |
-| `no`        | Negate the final output       |
-
-The ALU processes the inputs in the following order:
-
-```text
-x → zero → negate ──┐
-                    │
-                    ├──► AND / ADD → negate → out
-                    │
-y → zero → negate ──┘
-```
-
-## ALU Function Table
-
-The six control bits allow the ALU to generate 18 different functions.
-
-| Function | `zx` | `nx` | `zy` | `ny` | `f` | `no` |
-| -------- | ---: | ---: | ---: | ---: | --: | ---: |
-| `0`      |    1 |    0 |    1 |    0 |   1 |    0 |
-| `1`      |    1 |    1 |    1 |    1 |   1 |    1 |
-| `-1`     |    1 |    1 |    1 |    0 |   1 |    0 |
-| `x`      |    0 |    0 |    1 |    1 |   0 |    0 |
-| `y`      |    1 |    1 |    0 |    0 |   0 |    0 |
-| `!x`     |    0 |    0 |    1 |    1 |   0 |    1 |
-| `!y`     |    1 |    1 |    0 |    0 |   0 |    1 |
-| `-x`     |    0 |    0 |    1 |    1 |   1 |    1 |
-| `-y`     |    1 |    1 |    0 |    0 |   1 |    1 |
-| `x+1`    |    0 |    1 |    1 |    1 |   1 |    1 |
-| `y+1`    |    1 |    1 |    0 |    1 |   1 |    1 |
-| `x-1`    |    0 |    0 |    1 |    1 |   1 |    0 |
-| `y-1`    |    1 |    1 |    0 |    0 |   1 |    0 |
-| `x+y`    |    0 |    0 |    0 |    0 |   1 |    0 |
-| `x-y`    |    0 |    1 |    0 |    0 |   1 |    1 |
-| `y-x`    |    0 |    0 |    0 |    1 |   1 |    1 |
-| `x&y`    |    0 |    0 |    0 |    0 |   0 |    0 |
-| `x\|y`   |    0 |    1 |    0 |    1 |   0 |    1 |
-
-### Status Outputs
-
-#### Zero Flag
-
-`zr` is set when the ALU output is zero:
-
-$$
-zr=1 \iff out=0
-$$
-
-#### Negative Flag
-
-`ng` is determined by the most significant bit:
-
-$$
-ng=out[15]
-$$
-
-For 16-bit two's-complement numbers, a `1` in the MSB represents a negative value.
-
----
-
-## Verification
-
-Each chip was verified using custom Verilog testbenches and Icarus Verilog.
-
-### Test Coverage
-
-| Chip      |                                 Tests | Result |
-| --------- | ------------------------------------: | ------ |
-| HalfAdder |                  4 input combinations | PASS   |
-| FullAdder |                  8 input combinations | PASS   |
-| Add16     |   Multiple arithmetic and carry cases | PASS   |
-| Inc16     | Normal, boundary and wraparound cases | PASS   |
-| ALU       |                  All 18 ALU functions | PASS   |
-
-The ALU verification tested all 18 supported functions and checked the `out`, `zr`, and `ng` outputs.
-
-## Automated Testing
-
-A batch script is provided to simplify compilation and simulation.
-
-Example:
-
-```powershell
-.\run_test.bat Project2 alu
-```
-
-The test runner automatically includes the required source files from Project 1 and Project 2.
-
-Example commands:
+From the repository root (PowerShell):
 
 ```powershell
 .\run_test.bat Project2 halfadder
@@ -307,13 +111,8 @@ Example commands:
 .\run_test.bat Project2 add16
 .\run_test.bat Project2 inc16
 .\run_test.bat Project2 alu
+.\run_test.bat Project2 add32
+.\run_test.bat Project2 alu32
 ```
 
-## Tools Used
-
-* Verilog HDL
-* Icarus Verilog
-* PowerShell
-* Git / GitHub
-
-
+The runner compiles `Project1/src` and `Project2/src` together with the testbench. Output goes to `Project2/sim/` (ignored by Git).

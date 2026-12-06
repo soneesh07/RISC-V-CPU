@@ -1,123 +1,82 @@
-# Nand2Tetris — Project 1: Boolean Logic
+# Project 1: Boolean Logic
 
-## Overview
+Foundation of the whole CPU: logic gates, multiplexers and demultiplexers, built hierarchically from a single NAND gate in Verilog (the Nand2Tetris Project 1 chip set, plus a few 32-bit and decoder parts added for RV32I).
 
-This project implements the Boolean logic layer of the Nand2Tetris computer architecture using **Verilog HDL**.
-
-The circuits are built **hierarchically from scratch**, starting with a NAND gate and progressively constructing more complex logic, switching, 16-bit, and multi-way components from previously verified modules.
-
-Unlike the standard Nand2Tetris HDL implementation, this project uses **Verilog**, with **Icarus Verilog** for simulation and **GTKWave** for waveform analysis.
-
----
-
-## Implemented Chips
-
-### Basic Logic
-
-| Chip | Configuration |
+| | |
 |---|---|
-| NAND | 2 inputs → 1 output |
-| NOT | 1 input → 1 output |
-| AND | 2 inputs → 1 output |
-| OR | 2 inputs → 1 output |
-| XOR | 2 inputs → 1 output |
+| **Roadmap part** | Foundation (Nand2Tetris) |
+| **Depends on** | Nothing (starts from NAND) |
+| **Used by** | Every later project (the 32-bit muxes and decoder are used by the register file and ImmGen) |
 
-### Switching Logic
+## Modules (`src/`)
 
-| Chip | Configuration |
-|---|---|
-| MUX | 2:1 |
-| DMUX | 1:2 |
+### Basic logic
 
-### 16-bit Logic
+| Module | File | Function |
+|---|---|---|
+| `Nand` | `nand.v` | Primitive gate: `out = ~(a & b)` |
+| `Not` | `not.v` | Built from NAND |
+| `And` | `and.v` | NAND + NOT |
+| `Or` | `or.v` | Built from NAND/NOT |
+| `Xor` | `xor.v` | Built from the gates above |
 
-| Chip | Configuration |
-|---|---|
-| Not16 | 16-bit → 16-bit |
-| And16 | 2 × 16-bit → 16-bit |
-| Or16 | 2 × 16-bit → 16-bit |
-| Mux16 | 2 × 16-bit → 16-bit |
+### Switching logic
 
-### Multi-way Logic
+| Module | File | Function |
+|---|---|---|
+| `Mux` | `mux.v` | 2:1 multiplexer |
+| `Dmux` | `dmux.v` | 1:2 demultiplexer |
+| `Dmux4way` | `dmux4way.v` | 1:4 demultiplexer |
+| `Dmux8way` | `dmux8way.v` | 1:8 demultiplexer |
+| `Decoder` | `decoder.v` | 3-to-8 decoder with enable (used for register-file write selection) |
 
-| Chip | Configuration |
-|---|---|
-| Or8Way | 8-bit → 1-bit |
-| Mux4Way16 | 4 × 16-bit → 16-bit |
-| Mux8Way16 | 8 × 16-bit → 16-bit |
-| DMux4Way | 1-bit → 4 × 1-bit |
-| DMux8Way | 1-bit → 8 × 1-bit |
+### Multi-bit logic
 
-NAND is explicitly implemented in this repository. In the standard Nand2Tetris Project 1, NAND is treated as the primitive gate, resulting in 15 chips to implement. This repository therefore contains **16 Verilog modules**, including the NAND primitive.
+| Module | File | Function |
+|---|---|---|
+| `Not16`, `And16`, `Or16` | `not16.v`, `and16.v`, `or16.v` | 16-bit bitwise gates |
+| `Mux16` | `mux16.v` | 2 x 16-bit multiplexer |
+| `Or8way`, `And8way` | `or8way.v`, `and8way.v` | 8-input reductions |
+| `Mux4way16`, `Mux8way16` | `mux4way16.v`, `mux8way16.v` | 4 / 8 x 16-bit multiplexers |
 
----
+### 32-bit additions for RV32I
 
-## Design Approach
+| Module | File | Function |
+|---|---|---|
+| `Mux32` | `mux32.v` | 2 x 32-bit multiplexer (two `Mux16`) |
+| `Mux8way32` | `mux8way32.v` | 8 x 32-bit multiplexer (two `Mux8way16`); used by the register-file read ports and by `ImmGen` |
 
-The project follows a bottom-up hierarchical design methodology.
+## Design approach
+
+Bottom-up and hierarchical: every chip is built from previously verified chips rather than from Verilog operators.
 
 ```text
+NAND
+ |-- NOT, AND, OR, XOR
+      |-- MUX, DMUX, Decoder
+           |-- 16-bit: Not16, And16, Or16, Mux16
+                |-- Multi-way: Or8way, Mux4way16, Mux8way16, Dmux4way, Dmux8way
+                     |-- 32-bit: Mux32, Mux8way32
+```
 
-Primitive
-   │
-  NAND
-   │
-   ├── NOT
-   ├── AND
-   ├── OR
-   └── XOR
-        │
-        ├── MUX
-        └── DMUX
-
-16-bit components
- │
- ├── Not16
- ├── And16
- ├── Or16
- └── Mux16
-
-Multi-way components
- │
- ├── Or8Way
- ├── Mux4Way16
- ├── Mux8Way16
- ├── DMux4Way
- └── DMux8Way
-
- ``` 
----
-
-## Example: Hierarchical Construction
-
-Higher-level chips are constructed using previously verified modules rather than directly replacing the hierarchy with equivalent Verilog operators.
-
-For example, the AND gate is constructed from NAND and NOT:
+Example: AND is NAND followed by NOT.
 
 ```text
-a ─────┐
-       NAND ── NOT ── out
-b ─────┘
+a -----+
+       NAND --- NOT --- out
+b -----+
+```
 
-``` 
----
+## Verification (`tb/`)
 
-## Verification
+Every module has a self-checking testbench named `<module>_tb.v`. Testbenches apply inputs, wait for the logic to settle, compare with the expected value, and print `PASS` or `FAIL`.
 
-Each implemented chip has a dedicated Verilog testbench.
+- Small circuits (NAND, AND, OR, XOR, MUX, DMUX): all input combinations.
+- 16-bit and multi-way circuits: representative vectors covering each select value and data pattern.
+- `mux32_tb.v`: low/upper-half independence, LSB/MSB, all zeros/ones, and select switching.
+- `mux8way32_tb.v`: all 8 select values with a different pattern on every input.
 
-The testbenches:
-
-1. Apply input combinations or test vectors.
-2. Allow the combinational logic to propagate.
-3. Compare the actual output with the expected output.
-4. Report `PASS` or `FAIL`.
-
-For small combinational circuits, all possible input combinations were tested where practical.
-
-For larger 16-bit and multi-way circuits, representative test vectors covering different input and selection conditions were used.
-
-### Example: NAND Verification
+NAND truth table (all four combinations checked):
 
 | a | b | out |
 |---|---|-----|
@@ -126,4 +85,16 @@ For larger 16-bit and multi-way circuits, representative test vectors covering d
 | 1 | 0 | 1 |
 | 1 | 1 | 0 |
 
-All four input combinations were verified through the testbench.
+## Running the tests
+
+From the repository root (PowerShell, Icarus Verilog on PATH):
+
+```powershell
+.\run_test.bat Project1 nand
+.\run_test.bat Project1 mux32
+.\run_test.bat Project1 mux8way32
+```
+
+`MODULE` is the file name without `_tb.v`: `nand`, `not`, `and`, `or`, `xor`, `mux`, `dmux`, `and16`, `not16`, `or16`, `mux16`, `or8way`, `and8way`, `mux4way16`, `mux8way16`, `dmux4way`, `dmux8way`, `decoder`, `mux32`, `mux8way32`.
+
+Compiled output goes to `Project1/sim/` (ignored by Git).
