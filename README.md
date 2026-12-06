@@ -6,7 +6,18 @@ A 32-bit RISC-V processor design project using Verilog HDL, focused on digital l
 
 This project aims to develop a 32-bit RISC-V CPU from foundational digital logic and arithmetic components to a functioning processor. It builds on concepts explored through Nand2Tetris while targeting the RISC-V instruction set architecture (ISA).
 
-**Status:** In development. The complete processor has not yet been documented as integrated and verified.
+**Status:** In development. The 32-bit datapath building blocks (Mux32, Add32, Reg32, PC, ALU32, Register File) are implemented and pass their testbenches. Decoder, immediate generator, control unit, memories and CPU integration are not started yet.
+
+### Progress
+
+| Roadmap part | Status |
+|---|---|
+| Nand2Tetris Projects 1-3 (foundation) | Done |
+| 32-bit datapath: Mux32, Add32, Reg32, PC (PC + 4) | Done, tested |
+| ALU32 (ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU + zero flag) | Done, tested |
+| Register file (32 x 32, 2 read / 1 write, x0 = 0) | Done, tested |
+| Instruction decoder and immediate generator | Next |
+| Control unit, memories, branch/jump logic, CPU, programs, FPGA | Not started |
 
 ## Repository Contents
 
@@ -40,10 +51,15 @@ Additional 32-bit CPU components developed locally have not yet been uploaded an
 
 ## Tools and Technologies
 
-- **HDL:** Verilog
+- **HDL:** Verilog first; SystemVerilog only where plain Verilog is not practical (currently only `$fatal` in testbenches so a failing test returns a non-zero exit code)
 - **Simulation:** Icarus Verilog
 - **Waveform analysis:** GTKWave
 - **Version control:** Git and GitHub
+
+## Running tests
+
+On Windows: `run_test.bat Project2 alu32`, `run_test.bat Project3 pc`, etc. (needs Icarus Verilog on PATH).
+The 32-bit testbenches exit with a non-zero code if any check fails.
 
 ## Verification
 

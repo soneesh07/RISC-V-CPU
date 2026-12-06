@@ -9,9 +9,10 @@ module PC(
 
     wire [31:0] w2,w3,w4,w5;
 
+    // RV32I is byte-addressed: next sequential instruction is PC + 4
     Add32 add1(
         .a(out),
-        .b(32'b01),
+        .b(32'd4),
         .sum(w2)
     );
 

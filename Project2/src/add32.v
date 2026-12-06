@@ -1,41 +1,18 @@
+// 32-bit adder (no carry-in). Same ports as before; now a thin wrapper
+// around Add32c with cin tied to 0.
 module Add32(
-    input wire [31:0] a,
-    input wire [31:0] b,
+    input  wire [31:0] a,
+    input  wire [31:0] b,
     output wire [31:0] sum,
-    output carry
+    output wire        carry
 );
 
-    wire w1;
-    Add16 add1(
-        .a(a[15:0]),
-        .b(b[15:0]),
-        .sum(sum[15:0]),
-        .carry(w1)
-    );
-
-    wire [15:0] w;
-    assign w[0] = w1;
-
-    genvar i;
-
-    generate
-        for(i=16;i<31;i=i+1) begin : adder_inst
-        Fulladder add_impl(
-        .a(a[i]),
-        .b(b[i]),
-        .c(w[i-16]),
-        .sum(sum[i]),
-        .carry(w[i-15])
-    );
-        end
-    endgenerate
-
-    Fulladder add_last(
-        .a(a[31]),
-        .b(b[31]),
-        .c(w[15]),
-        .sum(sum[31]),
-        .carry(carry)
+    Add32c adder(
+        .a(a),
+        .b(b),
+        .cin(1'b0),
+        .sum(sum),
+        .cout(carry)
     );
 
 endmodule

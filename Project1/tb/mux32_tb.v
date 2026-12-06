@@ -1,4 +1,5 @@
 module Mux32_tb;
+    integer errors = 0;
     reg [31:0] a;
     reg [31:0] b;
     reg s;
@@ -17,8 +18,9 @@ module Mux32_tb;
         #10
             if(out == exp)
                 $display("PASS: a = %b, b= %b, s = %b, out = %b",a,b,s,out);
-            else
-                 $display("FAIL: a = %b, b= %b, s = %b, out = %b(expected = %b)",a,b,s,out,exp);
+            else begin
+                 errors = errors + 1;
+                 $display("FAIL: a = %b, b= %b, s = %b, out = %b(expected = %b)",a,b,s,out,exp); end
         end
     endtask
 
@@ -142,6 +144,8 @@ module Mux32_tb;
     s = 1;
     check(32'hFFFF0000);
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
 
 end

@@ -1,4 +1,5 @@
 module Reg32_tb;
+    integer errors = 0;
     reg [31:0] in;
     reg ld,clk;
     wire [31:0] out;
@@ -17,8 +18,9 @@ module Reg32_tb;
         begin
             if(out == exp)
                 $display("PASS: in = %b , load = %b, out = %b",in,ld,out);
-            else
-                $display("FAIL: in = %b , load = %b, out = %b(expected = %b)",in,ld,out,exp);
+            else begin
+                errors = errors + 1;
+                $display("FAIL: in = %b , load = %b, out = %b(expected = %b)",in,ld,out,exp); end
         end
     endtask
 
@@ -189,6 +191,8 @@ module Reg32_tb;
     check(32'h0F0F0F0F);
 
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
 end
 endmodule

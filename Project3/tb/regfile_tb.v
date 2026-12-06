@@ -1,4 +1,5 @@
 module RegFile_tb;
+    integer errors = 0;
 
     reg clk;
     reg reg_write;
@@ -32,10 +33,11 @@ module RegFile_tb;
         if(read_data1 == expected1 && read_data2 == expected2)
             $display("PASS: rs1=%d rs2=%d | read1=%h read2=%h",
                      rs1, rs2, read_data1, read_data2);
-        else
+        else begin
+            errors = errors + 1;
             $display("FAIL: rs1=%d rs2=%d | read1=%h (expected %h) | read2=%h (expected %h)",
                      rs1, rs2, read_data1, expected1,
-                     read_data2, expected2);
+                     read_data2, expected2); end
     end
     endtask
 
@@ -350,6 +352,8 @@ module RegFile_tb;
     check(32'h00000000, 32'h00000000);
 
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
 
     end
