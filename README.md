@@ -6,7 +6,7 @@ A 32-bit RISC-V processor design project using Verilog HDL, focused on digital l
 
 This project aims to develop a 32-bit RISC-V CPU from foundational digital logic and arithmetic components to a functioning processor. It builds on concepts explored through Nand2Tetris while targeting the RISC-V instruction set architecture (ISA).
 
-**Status:** In development. The 32-bit datapath building blocks (Mux32, Add32, Reg32, PC, ALU32, Register File), the instruction decoder, the immediate generator and the control unit are implemented and pass their testbenches. Memories, branch/jump logic and CPU integration are not started yet.
+**Status:** In development. The 32-bit datapath building blocks (Mux32, Add32, Reg32, PC, ALU32, Register File), the instruction decoder, the immediate generator and the control unit are implemented and pass their testbenches. The memories (`Project6/`) are written; branch/jump logic and CPU integration are not started yet.
 
 ### Progress
 
@@ -18,8 +18,9 @@ This project aims to develop a 32-bit RISC-V CPU from foundational digital logic
 | Register file (32 x 32, 2 read / 1 write, x0 = 0) | Done, tested |
 | Instruction decoder and immediate generator (`Project4/`) | Done, tested (checked against real assembled instructions) |
 | Control unit: main control and ALU control (`Project5/`) | Done, tested (checked against real assembled instructions) |
-| Memories | Next |
-| Branch/jump logic, CPU integration, programs, FPGA | Not started |
+| Memories: instruction memory + data memory, LW/SW (`Project6/`) | Done, tested |
+| Branch/jump logic | Next |
+| CPU integration, programs, FPGA | Not started |
 
 ## Repository Contents
 
@@ -30,6 +31,7 @@ The public repository currently contains:
 - `Project3/` — Sequential logic and memory-related components.
 - `Project4/` — RV32I instruction decoder and immediate generator.
 - `Project5/` — RV32I control unit (main control and ALU control).
+- `Project6/` � Instruction memory and byte-addressable data memory.
 - `run_test.bat` — Windows batch script for running tests.
 - `.gitignore` — Git ignore configuration.
 
