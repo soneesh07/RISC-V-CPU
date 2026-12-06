@@ -18,6 +18,7 @@ if /I "%PROJECT%"=="Project3" goto project3
 if /I "%PROJECT%"=="Project4" goto project4
 if /I "%PROJECT%"=="Project5" goto project5
 if /I "%PROJECT%"=="Project6" goto project6
+if /I "%PROJECT%"=="Project7" goto project7
 
 echo ERROR: Unknown project "%PROJECT%".
 goto usage
@@ -162,6 +163,20 @@ iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" Project6\src\*.v "%TB%"
 if errorlevel 1 goto compile_failed
 goto run_simulation
 
+:project7
+set "SIM_DIR=Project7\sim"
+set "TB=Project7\tb\%MODULE%_tb.v"
+set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
+set "TOP=%MODULE%_tb"
+if /I "%MODULE%"=="branch_cond" set "TOP=BranchCond_tb"
+if /I "%MODULE%"=="next_pc" set "TOP=NextPc_tb"
+if not exist "%TB%" goto missing_testbench
+if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
+echo [%TIME%] Compiling %MODULE%...
+iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" Project7\src\*.v "%TB%"
+if errorlevel 1 goto compile_failed
+goto run_simulation
+
 :run_simulation
 echo Compilation successful.
 echo.
@@ -201,10 +216,11 @@ echo Its legacy simulation is not required for the RV32I CPU roadmap.
 exit /b 2
 
 :usage
-echo Usage: run_test.bat Project1^|Project2^|Project3^|Project4^|Project5^|Project6 MODULE
+echo Usage: run_test.bat Project1^|Project2^|Project3^|Project4^|Project5^|Project6^|Project7 MODULE
 echo Example: run_test.bat Project2 alu32
 echo          run_test.bat Project4 ImmGen
 echo          run_test.bat Project4 instr_decoder
 echo          run_test.bat Project5 control_unit
 echo          run_test.bat Project6 data_mem
+echo          run_test.bat Project7 next_pc
 exit /b 1
