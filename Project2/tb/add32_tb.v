@@ -1,4 +1,5 @@
 module Add32_tb;
+    integer errors = 0;
     reg[31:0] a;
     reg[31:0] b;
     wire [31:0] sum;
@@ -18,8 +19,9 @@ module Add32_tb;
         #10;
         if(sum == exp_sum && carry == exp_c)
             $display("PASS: a=%b, b=%b, sum = %b, carry = %b",a,b,sum,carry);
-        else
-            $display("FAIL: a=%b, b=%b, sum = %b(expected = %b), carry = %b(expected = %b)",a,b,sum,exp_sum,carry,exp_c);
+        else begin
+            errors = errors + 1;
+            $display("FAIL: a=%b, b=%b, sum = %b(expected = %b), carry = %b(expected = %b)",a,b,sum,exp_sum,carry,exp_c); end
 
     end
     endtask
@@ -104,6 +106,8 @@ module Add32_tb;
     b = 32'h00000001;
     check(32'h80000000, 1'b0);
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
     end
 

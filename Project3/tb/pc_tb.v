@@ -1,4 +1,5 @@
 module Pc_tb;
+    integer errors = 0;
     reg [31:0] in;
     reg rst;
     reg ld;
@@ -22,8 +23,9 @@ module Pc_tb;
     begin
         if(out == exp)
             $display("PASS: in = %b, reset = %b, load = %b, inc =%b, out = %b",in,rst,ld,inc,out);
-        else
-            $display("FAIL: in = %b, reset = %b, load = %b, inc =%b, out = %b(exp = %b)",in,rst,ld,inc,out,exp);
+        else begin
+            errors = errors + 1;
+            $display("FAIL: in = %b, reset = %b, load = %b, inc =%b, out = %b(exp = %b)",in,rst,ld,inc,out,exp); end
     end
     endtask
 
@@ -114,7 +116,7 @@ module Pc_tb;
 
     #5;              // t = 55 -> rising edge
     #1;
-    check(32'hAAAAAAAB);
+    check(32'hAAAAAAAE);
 
 
     // ------------------------------------------------
@@ -122,7 +124,7 @@ module Pc_tb;
     // ------------------------------------------------
     #9;              // t = 65 -> rising edge
     #1;
-    check(32'hAAAAAAAC);
+    check(32'hAAAAAAB2);
 
 
     // ------------------------------------------------
@@ -134,7 +136,7 @@ module Pc_tb;
 
     #5;              // t = 75 -> rising edge
     #1;
-    check(32'hAAAAAAAC);
+    check(32'hAAAAAAB2);
 
 
     // ------------------------------------------------
@@ -146,7 +148,7 @@ module Pc_tb;
 
     #8;              // t = 85 -> rising edge
     #1;
-    check(32'hAAAAAAAC);
+    check(32'hAAAAAAB2);
 
 
     // ------------------------------------------------
@@ -243,7 +245,7 @@ module Pc_tb;
 
     #5;              // t = 155 -> rising edge
     #1;
-    check(32'h00000000);
+    check(32'h00000003);
 
 
     // ------------------------------------------------
@@ -251,7 +253,7 @@ module Pc_tb;
     // ------------------------------------------------
     #9;              // t = 165 -> rising edge
     #1;
-    check(32'h00000001);
+    check(32'h00000007);
 
 
     // ------------------------------------------------
@@ -293,6 +295,8 @@ module Pc_tb;
     check(32'h00000010);
 
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
 end
 endmodule

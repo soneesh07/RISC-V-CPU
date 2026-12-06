@@ -14,3 +14,6 @@ Project3/sim/*
 
 # Local editor settings
 .vscode/
+
+# Compiled Icarus output
+*.vvp

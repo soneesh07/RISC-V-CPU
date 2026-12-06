@@ -1,25 +1,29 @@
 module Alu32_tb;
+    integer errors = 0;
     reg [31:0] a;
     reg [31:0] b;
     reg [3:0] alu_ctrl;
     wire [31:0] out;
+    wire zero;
 
 
     Alu32 dut(
         .a(a),
         .b(b),
         .alu_ctrl(alu_ctrl),
-        .out(out)
+        .out(out),
+        .zero(zero)
     );
 
     task check;
     input [31:0] exp;
     begin
         #10;
-        if(out == exp)
+        if(out == exp && zero == (exp == 32'h0))
             $display("PASS : a = %b, b = %b , the control line was %b, out = %b",a,b,alu_ctrl,out);
-        else
-            $display("FAIL : a = %b, b = %b , the control line was %b, out = %b(expected = %b)",a,b,alu_ctrl,out,exp);
+        else begin
+            errors = errors + 1;
+            $display("FAIL : a = %b, b = %b , the control line was %b, out = %b(expected = %b)",a,b,alu_ctrl,out,exp); end
     end
     endtask
 
@@ -197,6 +201,8 @@ module Alu32_tb;
     // Equal
     a = 32'hFFFFFFFF; b = 32'hFFFFFFFF; check(32'h00000000);
 
+    if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+    else $display("ALL TESTS PASSED");
     $finish;
 
     end
