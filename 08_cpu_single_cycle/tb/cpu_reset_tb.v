@@ -33,7 +33,7 @@ module Rv32iCpuReset_tb;
     wire [31:0] x1A = dutA.rf.reg_out[1];
     wire [31:0] memB0 = {dutB.dmem.mem[3], dutB.dmem.mem[2], dutB.dmem.mem[1], dutB.dmem.mem[0]};
 
-    task check(input [255:0] name, input [31:0] got, input [31:0] exp);
+    task check(input [511:0] name, input [31:0] got, input [31:0] exp);
         begin
             total = total + 1;
             if (got !== exp) begin
