@@ -1,12 +1,12 @@
 # Compiled simulation executables and outputs
-Project1/sim/*
-Project2/sim/*
-Project3/sim/*
+01_logic_gates/sim/*
+02_alu/sim/*
+03_registers_memory/sim/*
 
 # Keep simulation directories in Git
-!Project1/sim/.gitkeep
-!Project2/sim/.gitkeep
-!Project3/sim/.gitkeep
+!01_logic_gates/sim/.gitkeep
+!02_alu/sim/.gitkeep
+!03_registers_memory/sim/.gitkeep
 
 # GTKWave waveform files
 *.vcd
