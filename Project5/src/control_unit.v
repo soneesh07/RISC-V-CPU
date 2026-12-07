@@ -1,6 +1,7 @@
 // RV32I control unit: instruction fields -> all control signals.
 // Wraps MainControl and AluControl. Feed it opcode/funct3/funct7 from
 // InstrDecoder (Project4). The 2-bit alu_op stays internal.
+// funct3 goes to AluControl (ALU operation) and to MainControl (load/store size).
 module ControlUnit(
     input  wire [6:0] opcode,
     input  wire [2:0] funct3,
@@ -23,6 +24,7 @@ module ControlUnit(
 
     MainControl main_ctrl(
         .opcode(opcode),
+        .funct3(funct3),
         .reg_write(reg_write),
         .alu_src_a(alu_src_a),
         .alu_src_b(alu_src_b),

@@ -23,6 +23,48 @@ module Rv32iCpu_tb;
 
     always #5 clk = ~clk;
 
+    // Waveform dump for GTKWave (see Project8/waves/). Depth 2 = this testbench
+    // plus the CPU's own top-level wires; deeper levels dump every gate in the
+    // register file and the VCD grows to ~10 MB.
+    initial begin
+        $dumpfile("Project8/sim/cpu.vcd");
+        $dumpvars(2, Rv32iCpu_tb);
+    end
+
+    // A VCD cannot dump an array, so name each register of the register file.
+    wire [31:0] x0 = dut.rf.reg_out[0];
+    wire [31:0] x1 = dut.rf.reg_out[1];
+    wire [31:0] x2 = dut.rf.reg_out[2];
+    wire [31:0] x3 = dut.rf.reg_out[3];
+    wire [31:0] x4 = dut.rf.reg_out[4];
+    wire [31:0] x5 = dut.rf.reg_out[5];
+    wire [31:0] x6 = dut.rf.reg_out[6];
+    wire [31:0] x7 = dut.rf.reg_out[7];
+    wire [31:0] x8 = dut.rf.reg_out[8];
+    wire [31:0] x9 = dut.rf.reg_out[9];
+    wire [31:0] x10 = dut.rf.reg_out[10];
+    wire [31:0] x11 = dut.rf.reg_out[11];
+    wire [31:0] x12 = dut.rf.reg_out[12];
+    wire [31:0] x13 = dut.rf.reg_out[13];
+    wire [31:0] x14 = dut.rf.reg_out[14];
+    wire [31:0] x15 = dut.rf.reg_out[15];
+    wire [31:0] x16 = dut.rf.reg_out[16];
+    wire [31:0] x17 = dut.rf.reg_out[17];
+    wire [31:0] x18 = dut.rf.reg_out[18];
+    wire [31:0] x19 = dut.rf.reg_out[19];
+    wire [31:0] x20 = dut.rf.reg_out[20];
+    wire [31:0] x21 = dut.rf.reg_out[21];
+    wire [31:0] x22 = dut.rf.reg_out[22];
+    wire [31:0] x23 = dut.rf.reg_out[23];
+    wire [31:0] x24 = dut.rf.reg_out[24];
+    wire [31:0] x25 = dut.rf.reg_out[25];
+    wire [31:0] x26 = dut.rf.reg_out[26];
+    wire [31:0] x27 = dut.rf.reg_out[27];
+    wire [31:0] x28 = dut.rf.reg_out[28];
+    wire [31:0] x29 = dut.rf.reg_out[29];
+    wire [31:0] x30 = dut.rf.reg_out[30];
+    wire [31:0] x31 = dut.rf.reg_out[31];
+
     task check;
         input [31:0]  got;
         input [31:0]  exp;

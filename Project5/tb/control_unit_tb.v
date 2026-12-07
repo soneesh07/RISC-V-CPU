@@ -137,6 +137,44 @@ module ControlUnit_tb;
         // sw t0,12(sp)
         check(32'h00512623, 1'b0, 2'b00, 1'b1, 3'b010, 4'b0000, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0);
 
+        // ---- byte / halfword loads and stores (encodings from GNU as, -march=rv32i)
+        // lb t0,8(sp)
+        check(32'h00810283, 1'b1, 2'b00, 1'b1, 3'b001, 4'b0000, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0);
+
+        // lh t0,8(sp)
+        check(32'h00811283, 1'b1, 2'b00, 1'b1, 3'b001, 4'b0000, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0);
+
+        // lbu t0,8(sp)
+        check(32'h00814283, 1'b1, 2'b00, 1'b1, 3'b001, 4'b0000, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0);
+
+        // lhu t0,8(sp)
+        check(32'h00815283, 1'b1, 2'b00, 1'b1, 3'b001, 4'b0000, 1'b1, 1'b0, 2'b01, 1'b0, 1'b0, 1'b0);
+
+        // sb t0,12(sp)
+        check(32'h00510623, 1'b0, 2'b00, 1'b1, 3'b010, 4'b0000, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // sh t0,12(sp)
+        check(32'h00511623, 1'b0, 2'b00, 1'b1, 3'b010, 4'b0000, 1'b0, 1'b1, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // ---- loads / stores that are not RV32I: NOP (nothing written, no memory access)
+        // ld t0,8(sp)   (RV64, funct3 = 011)
+        check(32'h00813283, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // ld t0,0(ra)
+        check(32'h0000b283, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // lwu t0,8(sp)  (RV64, funct3 = 110)
+        check(32'h00816283, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // load with funct3 = 111 (reserved)
+        check(32'h00817283, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // sd t0,12(sp)  (RV64, funct3 = 011)
+        check(32'h00513623, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
+        // store with funct3 = 100 (reserved)
+        check(32'h00514623, 1'b0, 2'b00, 1'b0, 3'b000, 4'b0000, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0);
+
         // beq ra,sp,68 <.text+0x68>
         check(32'h00208863, 1'b0, 2'b00, 1'b0, 3'b011, 4'b0001, 1'b0, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0);
 
