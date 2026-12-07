@@ -70,10 +70,11 @@ module Rv32iCpu #(
     Alu32 alu(.a(alu_a), .b(alu_b), .alu_ctrl(alu_ctrl), .out(alu_out), .zero(zero));
 
     // ---------------- memory ----------------
+    // funct3 (from the instruction) selects the size: LB/LH/LW/LBU/LHU, SB/SH/SW
     wire [31:0] mem_rdata;
 
     DataMem dmem(.clk(clk), .mem_read(mem_read), .mem_write(mem_write),
-                 .addr(alu_out), .write_data(rs2_data), .read_data(mem_rdata));
+                 .funct3(funct3), .addr(alu_out), .write_data(rs2_data), .read_data(mem_rdata));
 
     // ---------------- write-back: 00 ALU, 01 memory, 10 PC + 4 ----------------
     assign wb_data = (result_src == 2'b01) ? mem_rdata :

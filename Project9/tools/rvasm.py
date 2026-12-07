@@ -4,8 +4,8 @@
 Usage:  python rvasm.py prog.s -o prog.hex [-l prog.lst]
         python rvasm.py --selftest
 
-Supports the CPU's instruction set (R/I ALU, LW, SW, branches, JAL, JALR, LUI,
-AUIPC), ABI register names, labels, '#' comments and the pseudo-instructions
+Supports the CPU's instruction set (R/I ALU, LB LH LW LBU LHU, SB SH SW,
+branches, JAL, JALR, LUI, AUIPC), ABI register names, labels, '#' comments and the pseudo-instructions
 nop mv li j jr ret call neg not beqz bnez bltz bgez bgt ble bgtu bleu.
 Output: one 32-bit hex word per line (readable by $readmemh).
 """
@@ -21,6 +21,8 @@ RTYPE = {'add': (0, 0), 'sub': (0x20, 0), 'sll': (0, 1), 'slt': (0, 2), 'sltu': 
          'xor': (0, 4), 'srl': (0, 5), 'sra': (0x20, 5), 'or': (0, 6), 'and': (0, 7)}
 ITYPE = {'addi': 0, 'slti': 2, 'sltiu': 3, 'xori': 4, 'ori': 6, 'andi': 7}
 SHIFT = {'slli': (0, 1), 'srli': (0, 5), 'srai': (0x20, 5)}
+LOADS = {'lb': 0, 'lh': 1, 'lw': 2, 'lbu': 4, 'lhu': 5}      # funct3 = access size
+STORES = {'sb': 0, 'sh': 1, 'sw': 2}
 BTYPE = {'beq': 0, 'bne': 1, 'blt': 4, 'bge': 5, 'bltu': 6, 'bgeu': 7}
 
 
@@ -119,12 +121,12 @@ def encode(op, a, pc, labels, ln):
     if op in SHIFT:
         f7, f3 = SHIFT[op]; v = num(a[2], ln); check_range(v, 0, 31, 'shift amount', ln)
         return enc_i((f7 << 5) | v, reg(a[1], ln), f3, reg(a[0], ln), 0x13)
-    if op == 'lw':
+    if op in LOADS:
         off, rs1 = mem_operand(a[1], ln); check_range(off, -2048, 2047, 'offset', ln)
-        return enc_i(off, rs1, 2, reg(a[0], ln), 0x03)
-    if op == 'sw':
+        return enc_i(off, rs1, LOADS[op], reg(a[0], ln), 0x03)
+    if op in STORES:
         off, rs1 = mem_operand(a[1], ln); check_range(off, -2048, 2047, 'offset', ln)
-        return enc_s(off, reg(a[0], ln), rs1, 2)
+        return enc_s(off, reg(a[0], ln), rs1, STORES[op])
     if op in BTYPE:
         off = target(a[2]); check_range(off, -4096, 4094, 'branch offset', ln)
         if off & 1: raise AsmError(f"line {ln}: odd branch offset")
@@ -166,7 +168,11 @@ def assemble(text):
 def selftest():
     vec = [("add x3, x1, x2", 0x002081B3), ("sub x3, x1, x2", 0x402081B3), ("sra x3, x1, x2", 0x4020D1B3),
            ("addi x1, x0, 10", 0x00A00093), ("addi x1, x0, -1024", 0xC0000093), ("srai x1, x2, 3", 0x40315093),
-           ("lw x5, 8(x2)", 0x00812283), ("sw x5, 12(x2)", 0x00512623), ("jalr x1, 4(x2)", 0x004100E7),
+           ("lw x5, 8(x2)", 0x00812283), ("sw x5, 12(x2)", 0x00512623),
+           # LB/LH/LBU/LHU/SB/SH: encodings produced by GNU as (riscv64-unknown-elf-as -march=rv32i)
+           ("lb x5, 8(x2)", 0x00810283), ("lh x5, 8(x2)", 0x00811283), ("lbu x5, 8(x2)", 0x00814283),
+           ("lhu x5, 8(x2)", 0x00815283), ("sb x5, 12(x2)", 0x00510623), ("sh x5, 12(x2)", 0x00511623),
+           ("lb x5, -1(x2)", 0xFFF10283), ("sb x5, -2048(x2)", 0x80510023), ("jalr x1, 4(x2)", 0x004100E7),
            ("lui x5, 0x12345", 0x123452B7), ("auipc x7, 0x80000", 0x80000397), ("andi x1, x2, 255", 0x0FF17093),
            ("beq x1, x2, 16", 0x00208863), ("blt x1, x2, 16", 0x0020C863), ("bgeu x1, x2, 16", 0x0020F863),
            ("jal x1, 0x800", 0x001000EF), ("li a0, 10", 0x00A00513), ("mv a0, a1", 0x00058513), ("ret", 0x00008067)]

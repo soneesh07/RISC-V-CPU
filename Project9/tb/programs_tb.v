@@ -1,8 +1,10 @@
 `timescale 1ns/1ps
-// Runs four assembled programs (Project9/programs/*.hex) on four Rv32iCpu instances in
+// Runs five assembled programs (Project9/programs/*.hex) on five Rv32iCpu instances in
 // parallel. Every committed register write is recorded in a shadow register file; at the
 // end all 32 registers, the data-memory words and the final PC are compared with the
-// expected values (checked independently: Fibonacci, sum/max, multiplication, sorting).
+// expected values (checked independently: Fibonacci, sum/max, multiplication, sorting,
+// byte/halfword loads and stores). The expected values come from the Unicorn RISC-V
+// emulator running the GNU-assembled program (see Project9/tools/oracle_check.py).
 module Programs_tb;
 
     reg clk = 0;
@@ -31,9 +33,15 @@ module Programs_tb;
     Rv32iCpu #(.PROGRAM("Project9/programs/bubble_sort.hex")) cpu3(
         .clk(clk), .rst(rst), .dbg_pc(pc3), .dbg_instr(instr3),
         .dbg_reg_write(rw3), .dbg_rd(rd3), .dbg_wb(wb3));
+    wire [31:0] pc4, instr4, wb4;
+    wire        rw4;
+    wire [4:0]  rd4;
+    Rv32iCpu #(.PROGRAM("Project9/programs/byte_ops.hex")) cpu4(
+        .clk(clk), .rst(rst), .dbg_pc(pc4), .dbg_instr(instr4),
+        .dbg_reg_write(rw4), .dbg_rd(rd4), .dbg_wb(wb4));
 
-    reg [31:0] shadow   [0:127];   // program k, register r -> index k*32 + r
-    reg [31:0] expected [0:127];
+    reg [31:0] shadow   [0:159];   // program k, register r -> index k*32 + r
+    reg [31:0] expected [0:159];
     integer i, k, cycles, errors = 0, prog_errors;
     reg [31:0] word;
 
@@ -52,7 +60,7 @@ module Programs_tb;
     endtask
 
     initial begin
-        for (i = 0; i < 128; i = i + 1) shadow[i] = 32'h0;
+        for (i = 0; i < 160; i = i + 1) shadow[i] = 32'h0;
         expected[0] = 32'h00000000;
         expected[1] = 32'h00000000;
         expected[2] = 32'h00000000;
@@ -181,16 +189,49 @@ module Programs_tb;
         expected[125] = 32'h00000404;
         expected[126] = 32'h00000000;
         expected[127] = 32'h00000000;
+        expected[128] = 32'h00000000;
+        expected[129] = 32'h00000000;
+        expected[130] = 32'h00000000;
+        expected[131] = 32'h00000000;
+        expected[132] = 32'h00000000;
+        expected[133] = 32'h0000000d;
+        expected[134] = 32'h0000000d;
+        expected[135] = 32'h0000070c;
+        expected[136] = 32'h00000600;
+        expected[137] = 32'h0000a501;
+        expected[138] = 32'h00000001;
+        expected[139] = 32'hffffffa5;
+        expected[140] = 32'hfffffff2;
+        expected[141] = 32'hffffff80;
+        expected[142] = 32'h000000a5;
+        expected[143] = 32'h00000080;
+        expected[144] = 32'hffffa501;
+        expected[145] = 32'hffff80f2;
+        expected[146] = 32'h000080f2;
+        expected[147] = 32'hbeef7fff;
+        expected[148] = 32'h00007fff;
+        expected[149] = 32'hffffbeef;
+        expected[150] = 32'hffffffbe;
+        expected[151] = 32'h80f2a501;
+        expected[152] = 32'ha5a5a5a5;
+        expected[153] = 32'h33324921;
+        expected[154] = 32'h00000052;
+        expected[155] = 32'h00000337;
+        expected[156] = 32'h00000048;
+        expected[157] = 32'h00000707;
+        expected[158] = 32'h00000006;
+        expected[159] = 32'h00000700;
 
         repeat (3) @(posedge clk);
         #1 rst = 0;
 
-        for (cycles = 0; cycles < 262; cycles = cycles + 1) begin
+        for (cycles = 0; cycles < 400; cycles = cycles + 1) begin
             @(negedge clk);
             if (rw0 && rd0 != 5'd0) shadow[0+rd0] = wb0;
             if (rw1 && rd1 != 5'd0) shadow[32+rd1] = wb1;
             if (rw2 && rd2 != 5'd0) shadow[64+rd2] = wb2;
             if (rw3 && rd3 != 5'd0) shadow[96+rd3] = wb3;
+            if (rw4 && rd4 != 5'd0) shadow[128+rd4] = wb4;
             @(posedge clk);
         end
         #1;
@@ -249,6 +290,24 @@ module Programs_tb;
         check_word(pc3, 32'h00000078, "final PC (halt loop)");
         if (prog_errors == 0) $display("PASS: bubble_sort (252 instructions)");
         else $display("FAIL: bubble_sort (%0d mismatches)", prog_errors);
+        errors = errors + prog_errors;
+        // ---- byte_ops ----
+        prog_errors = 0;
+        for (i = 0; i < 32; i = i + 1) check_word(shadow[128+i], expected[128+i], "register");
+        check_word({cpu4.dmem.mem[32'h603], cpu4.dmem.mem[32'h602], cpu4.dmem.mem[32'h601], cpu4.dmem.mem[32'h600]}, 32'h80f2a501, "mem[0x600]");
+        check_word({cpu4.dmem.mem[32'h607], cpu4.dmem.mem[32'h606], cpu4.dmem.mem[32'h605], cpu4.dmem.mem[32'h604]}, 32'hbeef7fff, "mem[0x604]");
+        check_word({cpu4.dmem.mem[32'h60b], cpu4.dmem.mem[32'h60a], cpu4.dmem.mem[32'h609], cpu4.dmem.mem[32'h608]}, 32'ha5a5a5a5, "mem[0x608]");
+        check_word({cpu4.dmem.mem[32'h623], cpu4.dmem.mem[32'h622], cpu4.dmem.mem[32'h621], cpu4.dmem.mem[32'h620]}, 32'h11223344, "mem[0x620]");
+        check_word({cpu4.dmem.mem[32'h627], cpu4.dmem.mem[32'h626], cpu4.dmem.mem[32'h625], cpu4.dmem.mem[32'h624]}, 32'h1122ab44, "mem[0x624]");
+        check_word({cpu4.dmem.mem[32'h62b], cpu4.dmem.mem[32'h62a], cpu4.dmem.mem[32'h629], cpu4.dmem.mem[32'h628]}, 32'hbeefab44, "mem[0x628]");
+        check_word({cpu4.dmem.mem[32'h62f], cpu4.dmem.mem[32'h62e], cpu4.dmem.mem[32'h62d], cpu4.dmem.mem[32'h62c]}, 32'hbeefab34, "mem[0x62c]");
+        check_word({cpu4.dmem.mem[32'h703], cpu4.dmem.mem[32'h702], cpu4.dmem.mem[32'h701], cpu4.dmem.mem[32'h700]}, 32'h33324921, "mem[0x700]");
+        check_word({cpu4.dmem.mem[32'h707], cpu4.dmem.mem[32'h706], cpu4.dmem.mem[32'h705], cpu4.dmem.mem[32'h704]}, 32'h2c205256, "mem[0x704]");
+        check_word({cpu4.dmem.mem[32'h70b], cpu4.dmem.mem[32'h70a], cpu4.dmem.mem[32'h709], cpu4.dmem.mem[32'h708]}, 32'h454c4c4f, "mem[0x708]");
+        check_word({cpu4.dmem.mem[32'h70f], cpu4.dmem.mem[32'h70e], cpu4.dmem.mem[32'h70d], cpu4.dmem.mem[32'h70c]}, 32'h00000048, "mem[0x70c]");
+        check_word(pc4, 32'h00000180, "final PC (halt loop)");
+        if (prog_errors == 0) $display("PASS: byte_ops (381 instructions)");
+        else $display("FAIL: byte_ops (%0d mismatches)", prog_errors);
         errors = errors + prog_errors;
 
         $display("");

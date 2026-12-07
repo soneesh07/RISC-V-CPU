@@ -24,12 +24,14 @@ instruction -> InstrDecoder (Project4) -> opcode ---------------> MainControl --
 |---|---|
 | R-type ALU | ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU |
 | I-type ALU | ADDI, ANDI, ORI, XORI, SLTI, SLTIU, SLLI, SRLI, SRAI |
-| Loads / stores | LW, SW (byte and halfword variants LB, LH, SB, SH are not done yet) |
+| Loads / stores | LB, LH, LW, LBU, LHU, SB, SH, SW |
 | Branches | BEQ, BNE, BLT, BGE, BLTU, BGEU |
 | Jumps | JAL, JALR |
 | Upper immediates | LUI, AUIPC |
 
 Not supported: FENCE, ECALL, EBREAK, CSR instructions and the M/A/F/D extensions. Unknown opcodes act as a NOP (every control signal is 0).
+
+`funct3` only matters for loads and stores, where it is the access size. Valid loads are `000` LB, `001` LH, `010` LW, `100` LBU and `101` LHU; valid stores are `000` SB, `001` SH and `010` SW. A load or store with any other `funct3` (for example the RV64 instructions LD, LWU and SD) is not RV32I, so it is a NOP like an unknown opcode. `MainControl` therefore takes `funct3` as an input and `ControlUnit` passes it through. The size itself is applied by `DataMem` (Project 6), which gets `funct3` straight from the decoder.
 
 ## Control signals
 
@@ -62,6 +64,8 @@ Not supported: FENCE, ECALL, EBREAK, CSR instructions and the M/A/F/D extensions
 | JALR | `1100111` | 1 | 00 | 1 | 001 | 00 | 0 | 0 | 10 | 0 | 0 | 1 |
 | LUI | `0110111` | 1 | 10 | 1 | 100 | 00 | 0 | 0 | 00 | 0 | 0 | 0 |
 | AUIPC | `0010111` | 1 | 01 | 1 | 100 | 00 | 0 | 0 | 00 | 0 | 0 | 0 |
+
+The LOAD and STORE rows apply when `funct3` is a valid access size (see above); otherwise every signal is 0.
 
 Signals that do not matter for an instruction are driven to 0.
 
@@ -139,9 +143,9 @@ JAL and JALR write PC + 4 to rd (`result_src = 10`).
 
 | Testbench | Checks | What it covers |
 |---|---|---|
-| `tb/main_control_tb.v` | 128 | One row per supported opcode from the table above, and all 119 unsupported opcodes (must be NOP) |
+| `tb/main_control_tb.v` | 319 | One row per supported opcode, every `funct3` for LOAD (5 valid, 3 NOP) and STORE (3 valid, 5 NOP), all 8 `funct3` values for the other 7 supported opcodes (must make no difference), and all 119 unsupported opcodes with `funct3` 000 and 111 (must be NOP) |
 | `tb/alu_control_tb.v` | 187 | Every `alu_op` / `funct3` / `funct7[5]` case, all 128 `funct7` values for ADDI (must always be ADD), branch and invalid-branch cases |
-| `tb/control_unit_tb.v` | 36 | 34 real instructions assembled with the GNU RISC-V assembler (including `addi x1,x0,-1024`, `ecall` and `fence`) passed through `InstrDecoder` and `ControlUnit`, checking all 11 control signals |
+| `tb/control_unit_tb.v` | 48 | 46 real instructions assembled with the GNU RISC-V assembler (including `addi x1,x0,-1024`, `ecall`, `fence`, `lb lh lbu lhu sb sh`, and the RV64 `ld`, `lwu`, `sd`, which must be NOPs) plus two hand-encoded reserved load/store `funct3` values, passed through `InstrDecoder` and `ControlUnit`, checking all 11 control signals |
 
 I also planted deliberate bugs (ADDI selecting SUB, SRLI/SRAI swapped, BLT using SLTU, LUI using the PC, STORE without `mem_write`, JALR with the wrong `result_src`, wrong LOAD `result_src`, SYSTEM opcode treated as R-type) and confirmed each one is caught and gives a non-zero exit code. The ADDI bug is caught in the full-instruction test only by the `addi x1,x0,-1024` vector, which is why that vector is there.
 
