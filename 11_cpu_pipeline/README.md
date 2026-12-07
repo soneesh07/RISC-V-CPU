@@ -1,7 +1,12 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
 
-Status: **Step 0 done** (folder created, baseline recorded). **Step 1 written, test not yet run.**
-Steps 2-5 not started.
+Status: **Steps 0-2 done**. Steps 3-5 not started.
+
+## Step 2: forwarding
+
+`src/forwarding_unit.v` forwards EX/MEM (newest) and MEM/WB into EX, including store data; WB to ID bypass added.
+Tests: `forwarding` and `forwarding_unit` pass; `pipeline_basic` still passes.
+Not yet covered: EX/MEM forwarding of PC + 4 after JAL/JALR (needs the Step 4 flush).
 
 ## Step 1: pipeline registers
 
