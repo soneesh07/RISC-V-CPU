@@ -272,6 +272,8 @@ set "TB=11_cpu_pipeline\tb\%MODULE%_tb.v"
 set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
 set "TOP=%MODULE%_tb"
 if /I "%MODULE%"=="pipeline_basic" set "TOP=PipelineBasic_tb"
+if /I "%MODULE%"=="forwarding" set "TOP=Forwarding_tb"
+if /I "%MODULE%"=="forwarding_unit" set "TOP=ForwardingUnit_tb"
 if not exist "%TB%" goto missing_testbench
 if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
 echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
@@ -345,4 +347,6 @@ echo          run_test.bat 08_cpu_single_cycle cpu_reset
 echo          run_test.bat 09_assembler_programs programs
 echo          run_test.bat 10_computer_io computer
 echo          run_test.bat 11_cpu_pipeline pipeline_basic
+echo          run_test.bat 11_cpu_pipeline forwarding
+echo          run_test.bat 11_cpu_pipeline forwarding_unit
 exit /b 1

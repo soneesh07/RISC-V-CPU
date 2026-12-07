@@ -1,15 +1,10 @@
 // RV32I 5-stage pipelined CPU (optional Part 14).  IF -> ID -> EX -> MEM -> WB
 //
-// STEP 1: pipeline registers only. There is NO hazard handling yet:
-//   - no forwarding (Step 2): a result can be read by the ID stage only 4 or more
-//     instructions after the instruction that produced it (the register file is
-//     written at the end of WB), so test programs need 3 nops between dependent
-//     instructions;
-//   - no load-use stall (Step 3);
-//   - no flush on a taken branch or jump (Step 4): the redirect itself works (EX
-//     picks the new PC), but the two instructions fetched behind it still run.
-// The `stall` and `flush` wires below are tied to 0 for now; Steps 3 and 4 only have
-// to drive them.
+// STEPS 1-2: pipeline registers and forwarding (EX/MEM and MEM/WB into EX, WB to ID).
+//   - no load-use stall yet (Step 3);
+//   - no flush on a taken branch or jump (Step 4): the redirect works, but the two
+//     instructions fetched behind it still run.
+// The `stall` and `flush` wires below are tied to 0 until Steps 3 and 4.
 //
 // Reuses the single-cycle building blocks unchanged: PC, InstrMem, InstrDecoder, ImmGen,
 // ControlUnit, Regfile, Alu32, BranchCond, NextPc, DataMem.
@@ -108,6 +103,10 @@ module Rv32iPipelineCpu #(
     Regfile rf(.clk(clk), .reg_write(wb_reg_write), .rs1(rs1), .rs2(rs2), .rd(wb_rd),
                .write_data(wb_data), .read_data1(id_rs1_data), .read_data2(id_rs2_data));
 
+    // WB -> ID bypass: the register file is only updated at the clock edge
+    wire [31:0] id_rs1_value = (wb_reg_write && wb_rd != 5'd0 && wb_rd == rs1) ? wb_data : id_rs1_data;
+    wire [31:0] id_rs2_value = (wb_reg_write && wb_rd != 5'd0 && wb_rd == rs2) ? wb_data : id_rs2_data;
+
     // ------------------- ID/EX -------------------
     reg [31:0] id_ex_pc, id_ex_rs1_data, id_ex_rs2_data, id_ex_imm;
     reg [4:0]  id_ex_rs1, id_ex_rs2, id_ex_rd;
@@ -141,8 +140,8 @@ module Rv32iPipelineCpu #(
             id_ex_jalr       <= 1'b0;
         end else begin
             id_ex_pc         <= if_id_pc;
-            id_ex_rs1_data   <= id_rs1_data;
-            id_ex_rs2_data   <= id_rs2_data;
+            id_ex_rs1_data   <= id_rs1_value;
+            id_ex_rs2_data   <= id_rs2_value;
             id_ex_imm        <= id_imm;
             id_ex_rs1        <= rs1;
             id_ex_rs2        <= rs2;
@@ -162,10 +161,32 @@ module Rv32iPipelineCpu #(
     end
 
     // ======================= EX =======================
+    // forwarding: 10 = from EX/MEM, 01 = from MEM/WB, 00 = ID/EX value
+    reg [31:0] ex_mem_alu_out, ex_mem_rs2_data, ex_mem_pc_plus4;
+    reg [4:0]  ex_mem_rd;
+    reg        ex_mem_reg_write;
+    reg [1:0]  ex_mem_result_src;
+    reg [4:0]  mem_wb_rd;
+    reg        mem_wb_reg_write;
+    wire [1:0] forward_a, forward_b;
+
+    ForwardingUnit fwd(.id_ex_rs1(id_ex_rs1), .id_ex_rs2(id_ex_rs2),
+                       .ex_mem_rd(ex_mem_rd), .ex_mem_reg_write(ex_mem_reg_write),
+                       .mem_wb_rd(mem_wb_rd), .mem_wb_reg_write(mem_wb_reg_write),
+                       .forward_a(forward_a), .forward_b(forward_b));
+
+    // JAL / JALR write PC + 4, not the ALU result
+    wire [31:0] ex_mem_value = (ex_mem_result_src == 2'b10) ? ex_mem_pc_plus4 : ex_mem_alu_out;
+
+    wire [31:0] ex_rs1 = (forward_a == 2'b10) ? ex_mem_value :
+                         (forward_a == 2'b01) ? wb_data : id_ex_rs1_data;
+    wire [31:0] ex_rs2 = (forward_b == 2'b10) ? ex_mem_value :
+                         (forward_b == 2'b01) ? wb_data : id_ex_rs2_data;
+
     // alu_src_a: 00 rs1, 01 PC, 10 constant 0      alu_src_b: 0 rs2, 1 immediate
     wire [31:0] ex_alu_a = (id_ex_alu_src_a == 2'b01) ? id_ex_pc :
-                           (id_ex_alu_src_a == 2'b10) ? 32'h00000000 : id_ex_rs1_data;
-    wire [31:0] ex_alu_b = id_ex_alu_src_b ? id_ex_imm : id_ex_rs2_data;
+                           (id_ex_alu_src_a == 2'b10) ? 32'h00000000 : ex_rs1;
+    wire [31:0] ex_alu_b = id_ex_alu_src_b ? id_ex_imm : ex_rs2;
 
     wire [31:0] ex_alu_out;
     wire        ex_zero;
@@ -187,11 +208,8 @@ module Rv32iPipelineCpu #(
     assign redirect_pc = ex_next_pc;
 
     // ------------------- EX/MEM -------------------
-    reg [31:0] ex_mem_alu_out, ex_mem_rs2_data, ex_mem_pc_plus4;
-    reg [4:0]  ex_mem_rd;
     reg [2:0]  ex_mem_funct3;
-    reg        ex_mem_reg_write, ex_mem_mem_read, ex_mem_mem_write;
-    reg [1:0]  ex_mem_result_src;
+    reg        ex_mem_mem_read, ex_mem_mem_write;
 
     always @(posedge clk) begin
         if (rst) begin
@@ -206,7 +224,7 @@ module Rv32iPipelineCpu #(
             ex_mem_result_src <= 2'b00;
         end else begin
             ex_mem_alu_out    <= ex_alu_out;
-            ex_mem_rs2_data   <= id_ex_rs2_data;
+            ex_mem_rs2_data   <= ex_rs2;
             ex_mem_pc_plus4   <= ex_pc_plus4;
             ex_mem_rd         <= id_ex_rd;
             ex_mem_funct3     <= id_ex_funct3;
@@ -228,8 +246,6 @@ module Rv32iPipelineCpu #(
 
     // ------------------- MEM/WB -------------------
     reg [31:0] mem_wb_alu_out, mem_wb_mem_rdata, mem_wb_pc_plus4;
-    reg [4:0]  mem_wb_rd;
-    reg        mem_wb_reg_write;
     reg [1:0]  mem_wb_result_src;
 
     always @(posedge clk) begin
