@@ -22,6 +22,7 @@ if /I "%PROJECT%"=="07_branch_nextpc" goto project7
 if /I "%PROJECT%"=="08_cpu_single_cycle" goto project8
 if /I "%PROJECT%"=="09_assembler_programs" goto project9
 if /I "%PROJECT%"=="10_computer_io" goto project10
+if /I "%PROJECT%"=="11_cpu_pipeline" goto project11
 
 echo ERROR: Unknown project "%PROJECT%".
 goto usage
@@ -265,6 +266,34 @@ iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" ^
 if errorlevel 1 goto compile_failed
 goto run_simulation
 
+:project11
+set "SIM_DIR=11_cpu_pipeline\sim"
+set "TB=11_cpu_pipeline\tb\%MODULE%_tb.v"
+set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
+set "TOP=%MODULE%_tb"
+if /I "%MODULE%"=="pipeline_basic" set "TOP=PipelineBasic_tb"
+if not exist "%TB%" goto missing_testbench
+if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
+echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
+iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" ^
+    01_logic_gates\src\*.v ^
+    02_alu\src\*.v ^
+    03_registers_memory\src\dff.v ^
+    03_registers_memory\src\bit.v ^
+    03_registers_memory\src\reg.v ^
+    03_registers_memory\src\pc.v ^
+    03_registers_memory\src\reg32.v ^
+    03_registers_memory\src\regfile.v ^
+    04_decoder_immgen\src\*.v ^
+    05_control_unit\src\*.v ^
+    06_memory_system\src\*.v ^
+    07_branch_nextpc\src\*.v ^
+    08_cpu_single_cycle\src\*.v ^
+    11_cpu_pipeline\src\*.v ^
+    "%TB%"
+if errorlevel 1 goto compile_failed
+goto run_simulation
+
 :run_simulation
 echo Compilation successful.
 echo.
@@ -304,7 +333,7 @@ echo Its legacy simulation is not required for the RV32I CPU roadmap.
 exit /b 2
 
 :usage
-echo Usage: run_test.bat 01_logic_gates^|02_alu^|03_registers_memory^|04_decoder_immgen^|05_control_unit^|06_memory_system^|07_branch_nextpc^|08_cpu_single_cycle^|09_assembler_programs^|10_computer_io MODULE
+echo Usage: run_test.bat 01_logic_gates^|02_alu^|03_registers_memory^|04_decoder_immgen^|05_control_unit^|06_memory_system^|07_branch_nextpc^|08_cpu_single_cycle^|09_assembler_programs^|10_computer_io^|11_cpu_pipeline MODULE
 echo Example: run_test.bat 02_alu alu32
 echo          run_test.bat 04_decoder_immgen ImmGen
 echo          run_test.bat 04_decoder_immgen instr_decoder
@@ -315,4 +344,5 @@ echo          run_test.bat 08_cpu_single_cycle cpu
 echo          run_test.bat 08_cpu_single_cycle cpu_reset
 echo          run_test.bat 09_assembler_programs programs
 echo          run_test.bat 10_computer_io computer
+echo          run_test.bat 11_cpu_pipeline pipeline_basic
 exit /b 1
