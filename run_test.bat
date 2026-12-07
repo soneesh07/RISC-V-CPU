@@ -21,6 +21,7 @@ if /I "%PROJECT%"=="Project6" goto project6
 if /I "%PROJECT%"=="Project7" goto project7
 if /I "%PROJECT%"=="Project8" goto project8
 if /I "%PROJECT%"=="Project9" goto project9
+if /I "%PROJECT%"=="Project10" goto project10
 
 echo ERROR: Unknown project "%PROJECT%".
 goto usage
@@ -233,6 +234,36 @@ iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" ^
 if errorlevel 1 goto compile_failed
 goto run_simulation
 
+:project10
+set "SIM_DIR=Project10\sim"
+set "TB=Project10\tb\%MODULE%_tb.v"
+set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
+set "TOP=%MODULE%_tb"
+if /I "%MODULE%"=="addr_decoder" set "TOP=AddrDecoder_tb"
+if /I "%MODULE%"=="io_regs" set "TOP=IoRegs_tb"
+if /I "%MODULE%"=="computer" set "TOP=Computer_tb"
+if not exist "%TB%" goto missing_testbench
+if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
+echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
+iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" ^
+    Project1\src\*.v ^
+    Project2\src\*.v ^
+    Project3\src\dff.v ^
+    Project3\src\bit.v ^
+    Project3\src\reg.v ^
+    Project3\src\pc.v ^
+    Project3\src\reg32.v ^
+    Project3\src\regfile.v ^
+    Project4\src\*.v ^
+    Project5\src\*.v ^
+    Project6\src\*.v ^
+    Project7\src\*.v ^
+    Project8\src\*.v ^
+    Project10\src\*.v ^
+    "%TB%"
+if errorlevel 1 goto compile_failed
+goto run_simulation
+
 :run_simulation
 echo Compilation successful.
 echo.
@@ -272,7 +303,7 @@ echo Its legacy simulation is not required for the RV32I CPU roadmap.
 exit /b 2
 
 :usage
-echo Usage: run_test.bat Project1^|Project2^|Project3^|Project4^|Project5^|Project6^|Project7^|Project8^|Project9 MODULE
+echo Usage: run_test.bat Project1^|Project2^|Project3^|Project4^|Project5^|Project6^|Project7^|Project8^|Project9^|Project10 MODULE
 echo Example: run_test.bat Project2 alu32
 echo          run_test.bat Project4 ImmGen
 echo          run_test.bat Project4 instr_decoder
@@ -281,4 +312,5 @@ echo          run_test.bat Project6 data_mem
 echo          run_test.bat Project7 next_pc
 echo          run_test.bat Project8 cpu
 echo          run_test.bat Project9 programs
+echo          run_test.bat Project10 computer
 exit /b 1
