@@ -1,6 +1,16 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
 
-Status: **Steps 0-3 done**. Steps 4-5 not started.
+Status: **Steps 0-4 done**. Step 5 not started.
+
+## Step 4: branch handling
+
+Branches and jumps resolve in EX (predict not-taken). A taken branch, JAL or JALR redirects the PC and
+flushes IF/ID and ID/EX, a 2-cycle penalty. Flush wins over stall.
+Test: `branch` (program `tb/branch.s`: all six branch types, backward loop, JAL, JALR, load then branch,
+load then JALR; 12 flushes and 2 stalls counted; wrong-path register writes, stores and jumps never commit).
+Run: `.\run_test.bat 11_cpu_pipeline branch`.
+With a 2-cycle flush, a jump target never needs EX/MEM forwarding of PC + 4; it gets the link value
+through the WB to ID bypass.
 
 ## Step 3: hazard detection and load-use stall
 
@@ -13,13 +23,12 @@ Tests: `hazard` (program `tb/hazard.s`: load-use on rs1, rs2, store data and add
 no stall with one instruction between, no false stall on LUI; 6 stall cycles counted exactly; registers and
 memory equal to the single-cycle CPU) and `hazard_unit` (exhaustive, 262144 vectors).
 Run: `.\run_test.bat 11_cpu_pipeline hazard` and `... hazard_unit`.
-Not yet covered: a branch right after a load (Step 4).
+A branch right after a load is covered by the Step 4 test.
 
 ## Step 2: forwarding
 
 `src/forwarding_unit.v` forwards EX/MEM (newest) and MEM/WB into EX, including store data; WB to ID bypass added.
 Tests: `forwarding` and `forwarding_unit` pass; `pipeline_basic` still passes.
-Not yet covered: EX/MEM forwarding of PC + 4 after JAL/JALR (needs the Step 4 flush).
 
 ## Step 1: pipeline registers
 
