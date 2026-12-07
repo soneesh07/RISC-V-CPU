@@ -186,6 +186,7 @@ set "TB=Project8\tb\%MODULE%_tb.v"
 set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
 set "TOP=%MODULE%_tb"
 if /I "%MODULE%"=="cpu" set "TOP=Rv32iCpu_tb"
+if /I "%MODULE%"=="cpu_reset" set "TOP=Rv32iCpuReset_tb"
 if not exist "%TB%" goto missing_testbench
 if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
 echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
@@ -311,6 +312,7 @@ echo          run_test.bat Project5 control_unit
 echo          run_test.bat Project6 data_mem
 echo          run_test.bat Project7 next_pc
 echo          run_test.bat Project8 cpu
+echo          run_test.bat Project8 cpu_reset
 echo          run_test.bat Project9 programs
 echo          run_test.bat Project10 computer
 exit /b 1

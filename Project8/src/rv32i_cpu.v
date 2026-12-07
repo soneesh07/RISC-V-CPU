@@ -52,16 +52,22 @@ module Rv32iCpu #(
     InstrDecoder dec(.inst(instr), .opcode(opcode), .rd(rd), .funct3(funct3),
                      .rs1(rs1), .rs2(rs2), .funct7(funct7));
 
-    wire        reg_write, alu_src_b, mem_read, mem_write, branch, jump, jalr;
+    wire        reg_write_raw, alu_src_b, mem_read, mem_write_raw, branch, jump, jalr;
     wire [1:0]  alu_src_a, result_src;
     wire [2:0]  imm_sel;
     wire [3:0]  alu_ctrl;
 
     ControlUnit ctrl(.opcode(opcode), .funct3(funct3), .funct7(funct7),
-                     .reg_write(reg_write), .alu_src_a(alu_src_a), .alu_src_b(alu_src_b),
+                     .reg_write(reg_write_raw), .alu_src_a(alu_src_a), .alu_src_b(alu_src_b),
                      .imm_sel(imm_sel), .alu_ctrl(alu_ctrl), .mem_read(mem_read),
-                     .mem_write(mem_write), .result_src(result_src),
+                     .mem_write(mem_write_raw), .result_src(result_src),
                      .branch(branch), .jump(jump), .jalr(jalr));
+
+    // While rst is high nothing may be committed: both write enables are forced low.
+    // (rst only forces the PC to 0, so without this the instruction at address 0
+    // would still write a register or memory during a reset in the middle of a run.)
+    wire reg_write = reg_write_raw & ~rst;
+    wire mem_write = mem_write_raw & ~rst;
 
     wire [31:0] imm;
     ImmGen immgen(.inst(instr), .imm_sel(imm_sel), .imm(imm));

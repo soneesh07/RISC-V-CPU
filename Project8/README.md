@@ -12,7 +12,7 @@ Rv32iCpu #(PROGRAM = "", EXT_BUS = 0) (clk, rst, bus_rdata)
 | `PROGRAM` | Hex file loaded into instruction memory (one 32-bit word per line) |
 | `EXT_BUS` | `0` (default): the CPU uses its own `DataMem`. `1`: data accesses go out on the `bus_*` ports and the read data comes back on `bus_rdata`; the internal `DataMem` is switched off (used by Project 10) |
 | `clk` | Clock |
-| `rst` | Reset: forces the PC to 0 |
+| `rst` | Reset: forces the PC to 0 and blocks register and memory writes while high |
 | `dbg_pc`, `dbg_instr` | Current PC and instruction |
 | `dbg_reg_write`, `dbg_rd`, `dbg_wb` | The register write being committed this cycle (used by the testbenches) |
 | `bus_addr`, `bus_wdata`, `bus_funct3`, `bus_read`, `bus_write` | The data access of this cycle (always driven) |
@@ -123,7 +123,7 @@ python Project8/tools/vcd_trace.py Project8/sim/cpu.vcd Project8/tb/test_prog.he
 
 ### Things noticed in the waves
 
-- `rst` only forces the PC to 0. It does not stop register or memory writes, so instruction 0 is executed again while reset is high. The test cannot show a problem because every register starts as `X`, but a reset in the middle of a run on real hardware would let the instruction at address 0 write again. If the CPU is ever used where a reset in the middle of a run matters, gate `reg_write` and `mem_write` with `~rst`. (`IoRegs` in Project 10 already ignores writes while `rst` is high.)
+- `rst` used to force only the PC to 0, so instruction 0 was executed again during a reset and could write a register or memory. `reg_write` and `mem_write` are now gated with `~rst` inside the CPU (this also covers `dbg_reg_write` and `bus_write`). `run_test.bat Project8 cpu_reset` resets in the middle of a run and checks that nothing is written. (`IoRegs` in Project 10 also ignores writes while `rst` is high.)
 - `test_prog.asm` prints some immediates as `@Ljr` (a label reference). This is only how that listing was written; the machine code is correct.
 
 ## Next
