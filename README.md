@@ -2,9 +2,9 @@
 
 My RV32I RISC-V processor in Verilog, built from the ground up: logic gates, adders, ALU, registers, instruction decoder, control unit, memories, branch logic, and finally a complete single-cycle CPU that runs real programs.
 
-I started with the Nand2Tetris digital-design projects (Projects 1-3) as the foundation, then moved on to RISC-V (Projects 4-9). The end goal is to run the processor on an FPGA.
+I started with the Nand2Tetris digital-design projects (Projects 1-3) as the foundation, then moved on to RISC-V (Projects 4-10). Everything is verified in simulation (there is no FPGA board).
 
-**Where it stands:** the single-cycle CPU works. Every module passes its testbench, the full CPU passes its end-to-end test (35/35 checks), and five real programs (Fibonacci, array sum/max, multiplication, bubble sort, byte and string operations) run correctly on it. Byte and halfword loads and stores are included, and the CPU's waveforms can be inspected in GTKWave.
+**Where it stands:** the single-cycle CPU works. Every module passes its testbench, the full CPU passes its end-to-end test (35/35 checks), and five real programs (Fibonacci, array sum/max, multiplication, bubble sort, byte and string operations) run correctly on it. Byte and halfword loads and stores are included, and the CPU's waveforms can be inspected in GTKWave. Project 10 adds a memory map with RAM and memory-mapped I/O (LEDs, switches, a debug console), and a program that prints `Hello, RV32I!` through it.
 
 ## Folders
 
@@ -19,6 +19,7 @@ I started with the Nand2Tetris digital-design projects (Projects 1-3) as the fou
 | [`Project7/`](Project7/README.md) | Branch condition and next-PC logic |
 | [`Project8/`](Project8/README.md) | The single-cycle CPU (`Rv32iCpu`) |
 | [`Project9/`](Project9/README.md) | Running real programs on the CPU |
+| [`Project10/`](Project10/README.md) | Memory map, RAM and memory-mapped I/O: a complete computer |
 
 Every folder has its own README with the modules, how they work, and how to run their tests.
 
@@ -64,6 +65,7 @@ For example:
 .\run_test.bat Project7 next_pc        # next-PC logic
 .\run_test.bat Project8 cpu            # full CPU
 .\run_test.bat Project9 programs       # real programs on the CPU
+.\run_test.bat Project10 computer      # CPU + memory map + I/O
 ```
 
 The module names for each project are listed in that project's README. The testbenches print `PASS` or `FAIL` for every check and return a non-zero exit code if anything fails, so a good run ends with `ALL TESTS PASSED`.
@@ -74,6 +76,7 @@ Current results:
 |---|---|
 | `Project8 cpu` | 35/35 checks passed |
 | `Project9 programs` | all five programs pass, 0 mismatches |
+| `Project10 addr_decoder` / `io_regs` / `computer` | 82120/82120, 45/45, 4 programs 0 mismatches |
 | `Project6 data_mem` | 83/83 checks passed |
 | `Project5 main_control` / `control_unit` | 319/319 and 48/48 checks passed |
 
@@ -84,6 +87,7 @@ When a program is loaded you will see a warning like `Not enough words in the fi
 - Single-cycle design: each instruction finishes in one clock cycle. Pipelining only comes after this version is fully verified.
 - The PC increases by 4 because RV32I is byte-addressed and instructions are 4 bytes.
 - Data memory is byte-addressable and little-endian, with byte, halfword and word access. Halfword and word accesses must be aligned.
+- Project 10 puts an address decoder between the CPU and the memories: RAM at `0x0`, I/O registers at `0x10000000`, everything else unmapped (reads 0, writes ignored). The I/O registers take word access only.
 - Branches use a separate `PC + immediate` adder, because the ALU is busy comparing the two registers.
 - SUB reuses the ALU's adder (`a + ~b + 1`), which is why the adder has a carry-in.
 - Every module has a self-checking testbench, and the CPU is checked against a software RV32I model.
@@ -100,9 +104,7 @@ When a program is loaded you will see a warning like `Not enough words in the fi
 | Real programs | Done |
 | GTKWave waveform analysis of the CPU | Done |
 | Byte and halfword loads/stores (LB LH LBU LHU SB SH) | Done |
-| Memory map and basic I/O | To do |
-| FPGA implementation | To do |
-| UART | To do |
+| Memory map and basic I/O | Done |
 | 5-stage pipeline | Optional |
 
 ## License

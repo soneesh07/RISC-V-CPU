@@ -1,0 +1,14 @@
+  0000: 100002b7   lui  t0, 0x10000
+  0004: 00000493   li   s1, 0
+loop:
+  0008: 0042a303   lw   t1, 4(t0)          # SWITCH
+  000c: 00030a63   beqz t1, finish
+  0010: 006484b3   add  s1, s1, t1
+  0014: 00130393   addi t2, t1, 1
+  0018: 0072a023   sw   t2, 0(t0)          # LED = switches + 1
+  001c: fedff06f   j    loop
+finish:
+  0020: 0002a903   lw   s2, 0(t0)          # last LED value
+  0024: 0002a023   sw   x0, 0(t0)
+done:
+  0028: 0000006f   j    done

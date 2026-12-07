@@ -1,0 +1,43 @@
+  0000: 100002b7   lui  t0, 0x10000        # I/O base
+  0004: 60000413   li   s0, 0x600          # RAM address used below
+  0008: 12345337   li   t1, 0x12345678
+  000c: 67830313   li   t1, 0x12345678
+  0010: 00642023   sw   t1, 0(s0)
+  0014: 00042483   lw   s1, 0(s0)          # s1 = 0x12345678
+  0018: 0a500313   li   t1, 0xA5
+  001c: 0062a023   sw   t1, 0(t0)
+  0020: 0002a903   lw   s2, 0(t0)          # s2 = 0xA5 (LED readback)
+  0024: 0042a983   lw   s3, 4(t0)          # s3 = 0x11 (first switch value)
+  0028: 00010337   li   t1, 0xFFFF
+  002c: fff30313   li   t1, 0xFFFF
+  0030: 0062a223   sw   t1, 4(t0)          # ignored: SWITCH is read only
+  0034: 0042aa03   lw   s4, 4(t0)          # s4 = 0x22 (second switch value, not 0xFFFF)
+  0038: 0082aa83   lw   s5, 8(t0)          # CONSOLE reads 0
+  003c: 00c2ab03   lw   s6, 12(t0)         # unused register reads 0
+  0040: 0062a623   sw   t1, 12(t0)         # ignored
+  0044: 00c2ab83   lw   s7, 12(t0)         # 0
+  0048: 07700313   li   t1, 0x77
+  004c: 00628023   sb   t1, 0(t0)          # ignored: I/O registers take word access only
+  0050: 00629023   sh   t1, 0(t0)          # ignored
+  0054: 00028c03   lb   s8, 0(t0)          # 0 (not a word access)
+  0058: 0002dc83   lhu  s9, 0(t0)          # 0
+  005c: 0002ad03   lw   s10, 0(t0)         # LED is still 0xA5
+  0060: deadc337   li   t1, 0xDEADBEEF
+  0064: eef30313   li   t1, 0xDEADBEEF
+  0068: 000013b7   lui  t2, 1
+  006c: 60038393   addi t2, t2, 0x600      # t2 = 0x1600, just above RAM; would alias RAM 0x600 if it wrapped
+  0070: 0063a023   sw   t1, 0(t2)          # ignored
+  0074: 0003ad83   lw   s11, 0(t2)         # 0
+  0078: 01028e13   addi t3, t0, 16         # 0x10000010, just past the I/O block
+  007c: 006e2023   sw   t1, 0(t3)
+  0080: 000e2e83   lw   t4, 0(t3)          # 0
+  0084: 60028e13   addi t3, t0, 0x600      # 0x10000600
+  0088: 006e2023   sw   t1, 0(t3)
+  008c: 000e2f03   lw   t5, 0(t3)          # 0
+  0090: 80000e37   lui  t3, 0x80000
+  0094: 600e0e13   addi t3, t3, 0x600      # 0x80000600
+  0098: 006e2023   sw   t1, 0(t3)
+  009c: 000e2f83   lw   t6, 0(t3)          # 0
+  00a0: 00042e03   lw   t3, 0(s0)          # RAM 0x600 is still 0x12345678
+done:
+  00a4: 0000006f   j    done

@@ -9,8 +9,14 @@
 // BranchCond / NextPc (Project7).
 //
 // The dbg_* outputs expose what is being committed this cycle (for testbenches).
+//
+// Data memory: by default (EXT_BUS = 0) the CPU uses its own DataMem and behaves as
+// before. With EXT_BUS = 1 the data accesses go out on the bus_* ports instead and
+// bus_rdata comes back from outside (Project10: memory map, RAM and I/O); the
+// internal DataMem is then switched off. The bus_* outputs are always driven.
 module Rv32iCpu #(
-    parameter PROGRAM = ""          // hex file loaded into instruction memory
+    parameter PROGRAM = "",         // hex file loaded into instruction memory
+    parameter EXT_BUS = 0           // 1 = data accesses use the bus_* ports
 )(
     input  wire        clk,
     input  wire        rst,
@@ -19,7 +25,15 @@ module Rv32iCpu #(
     output wire [31:0] dbg_instr,
     output wire        dbg_reg_write,
     output wire [4:0]  dbg_rd,
-    output wire [31:0] dbg_wb
+    output wire [31:0] dbg_wb,
+
+    // data bus (used when EXT_BUS = 1)
+    output wire [31:0] bus_addr,
+    output wire [31:0] bus_wdata,
+    output wire [2:0]  bus_funct3,
+    output wire        bus_read,
+    output wire        bus_write,
+    input  wire [31:0] bus_rdata
 );
 
     // ---------------- fetch ----------------
@@ -71,10 +85,22 @@ module Rv32iCpu #(
 
     // ---------------- memory ----------------
     // funct3 (from the instruction) selects the size: LB/LH/LW/LBU/LHU, SB/SH/SW
-    wire [31:0] mem_rdata;
+    wire [31:0] mem_rdata, dmem_rdata;
 
-    DataMem dmem(.clk(clk), .mem_read(mem_read), .mem_write(mem_write),
-                 .funct3(funct3), .addr(alu_out), .write_data(rs2_data), .read_data(mem_rdata));
+    // EXT_BUS is a 32-bit parameter; this 1-bit flag keeps the expressions below 1 bit wide
+    localparam USE_BUS = (EXT_BUS != 0);
+
+    // the internal memory is switched off when the data bus is external
+    DataMem dmem(.clk(clk), .mem_read(mem_read & ~USE_BUS), .mem_write(mem_write & ~USE_BUS),
+                 .funct3(funct3), .addr(alu_out), .write_data(rs2_data), .read_data(dmem_rdata));
+
+    assign bus_addr   = alu_out;
+    assign bus_wdata  = rs2_data;
+    assign bus_funct3 = funct3;
+    assign bus_read   = mem_read;
+    assign bus_write  = mem_write;
+
+    assign mem_rdata = USE_BUS ? bus_rdata : dmem_rdata;
 
     // ---------------- write-back: 00 ALU, 01 memory, 10 PC + 4 ----------------
     assign wb_data = (result_src == 2'b01) ? mem_rdata :
