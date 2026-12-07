@@ -1,0 +1,380 @@
+============================================================
+RISC-V CPU PROJECT  -  PLAN AND PROGRESS
+(last updated 2026-12-07, after reset gating and pipeline planning)
+============================================================
+
+Repo: https://github.com/soneesh07/RISC-V-CPU
+Run a test:  .\run_test.bat FOLDER MODULE   (needs Icarus Verilog), e.g. .\run_test.bat 08_cpu_single_cycle cpu
+
+Legend:  [x] done and tested     [~] in progress
+         [ ] not started
+
+OVERVIEW
+------------------------------------------------------------
+
+   Part 1   RV32I ISA                          [x]
+   Part 2   RISC-V assembly                    [x]
+   Part 3   32-bit datapath                    [x]
+   Part 4   RV32I ALU                          [x]
+   Part 5   Register file                      [x]
+   Part 6   Instruction decoder + ImmGen       [x]
+   Part 7   Control unit                       [x]
+   Part 8   Memory system                      [x]
+   Part 9   PC / branch / jump logic           [x]
+   Part 10  Single-cycle CPU                   [x]
+   Part 11  Verification                       [x]
+   Part 12  Real RISC-V programs               [x]
+   Part 13  Complete RISC-V computer           [x]
+   Part 14  5-stage pipeline (OPTIONAL)        [ ] undecided (pathway: see NEXT STEPS)
+
+Required work (Parts 1-13) is finished, tested and pushed.
+Only the optional pipeline (Part 14) remains.
+
+
+PROGRESS TABLE
+------------------------------------------------------------
+
+  Plan part                         Repo folder               Status
+  --------------------------------  ------------------------  ----------------------------
+  Nand2Tetris Projects 1-3          01-03                     [x] done (digital-design foundation)
+  Part 1  RV32I ISA                 (design)                  [x] done
+  Part 3  32-bit datapath           02, 03                    [x] Add32, Mux32, Reg32, PC
+  Part 4  ALU32                     02_alu                    [x] 10 ops + zero flag, tested
+  Part 5  Register file             03_registers_memory       [x] 32x32, x0 = 0, tested
+  Part 6  Decoder + ImmGen          04_decoder_immgen         [x] 1032 + 15 checks
+  Part 7  Control unit              05_control_unit           [x] 319 + 187 + 48 checks
+  Part 8  Memory system             06_memory_system          [x] LB/LH/LW/LBU/LHU/SB/SH/SW, 83 checks
+  Part 9  Branch / jump / next PC   07_branch_nextpc          [x] 528 + 11 checks
+  Part 10 Single-cycle CPU          08_cpu_single_cycle       [x] Rv32iCpu, 35/35 checks
+  Part 11 Verification              all                       [x] unit tests, [x] CPU test,
+                                                              [x] GTKWave waveform analysis
+  Part 12 Real RISC-V programs      09_assembler_programs     [x] assembler + 5 programs, GNU as/Unicorn check
+  Part 13 Complete computer         10_computer_io            [x] memory map, RAM, LED/SWITCH/CONSOLE I/O,
+                                                              82120 + 45 checks + 4 programs
+  Reset gating                      08_cpu_single_cycle       [x] cpu_reset test, all tests passed
+  Part 14 Pipeline (optional)       -                         [ ] undecided
+
+Commits: 05_control_unit ae64fe5, 06_memory_system 59929e2, 07_branch_nextpc bef539e,
+         10_computer_io 521096f, reset gating 2e5972d.
+
+Supported instructions: ADD SUB AND OR XOR SLL SRL SRA SLT SLTU, ADDI ANDI ORI
+XORI SLTI SLTIU SLLI SRLI SRAI, LB LH LW LBU LHU, SB SH SW, BEQ BNE BLT BGE
+BLTU BGEU, JAL JALR, LUI AUIPC.
+Not supported: FENCE, ECALL, EBREAK, CSR, M/A/F/D.
+
+Scope change (2026-12-07): no FPGA board, so the old Part 14 (FPGA) and
+Part 15 (UART / peripherals) are removed. The old Part 16 (pipeline) is now
+Part 14. Everything is verified in simulation.
+
+Reset gating (2026-12-07, commit 2e5972d): reg_write and mem_write are gated
+with ~rst inside the CPU (this also covers dbg_reg_write and bus_write).
+New test: .\run_test.bat 08_cpu_single_cycle cpu_reset (reset in the middle of a run;
+nothing may be committed while rst is high).
+
+
+NEXT STEPS
+------------------------------------------------------------
+
+Only Part 14 (optional) remains. Full pathway below.
+
+
+PART 14 PATHWAY  -  OPTIONAL 5-STAGE PIPELINE
+------------------------------------------------------------
+
+Stages: IF -> ID -> EX -> MEM -> WB
+Folder: 11_cpu_pipeline (new). The single-cycle CPU (08_cpu_single_cycle) and the computer
+(10_computer_io) stay untouched and are the reference for every comparison.
+
+RULES
+  - One step at a time. A step is finished only when its test passes.
+  - Commit after every step (one commit per step, message "Part 14 Step N: ...").
+  - Add each new test to run_test.bat as 11_cpu_pipeline <module>.
+  - Do not start the next step with a failing test in the current one.
+
+PATHWAY
+
+    Step 0  Decide + baseline
+       |    gate: decision made, baseline numbers recorded
+       v
+    Step 1  Pipeline registers          (no hazards handled yet)
+       |    gate: hazard-free program runs correctly
+       v
+    Step 2  Forwarding                  (data hazards, no stall)
+       |    gate: back-to-back dependent ALU ops correct, no bubbles
+       v
+    Step 3  Hazard detection + stalling (load-use)
+       |    gate: load followed by use correct, exactly 1 stall
+       v
+    Step 4  Branch handling             (control hazards)
+       |    gate: all branches/jumps correct, wrong path never commits
+       v
+    Step 5  Verification + CPI comparison
+            gate: all 09_assembler_programs programs match single-cycle + reference,
+                  CPI table written
+
+REUSED MODULES (no rewrite): PC, InstrMem, InstrDecoder, ImmGen, ControlUnit,
+Regfile, Alu32, BranchCond, NextPc, DataMem. The pipeline is mostly new wiring
+plus the registers, a forwarding unit and a hazard unit.
+
+PROPOSED DESIGN CHOICES (defaults, change only if there is a reason)
+  - Classic 5-stage, one instruction fetched per cycle.
+  - Branches and jumps resolve in EX. Policy: predict not-taken, flush
+    IF/ID and ID/EX when taken (2-cycle penalty). Simple and easy to verify.
+  - Forwarding sources: EX/MEM and MEM/WB into the EX inputs.
+  - Regfile writes on the clock edge and reads combinationally, so an
+    instruction in ID can read a stale value while another is in WB. Handle
+    this with a WB -> ID bypass (or write-through in the register file).
+  - Check the DataMem / InstrMem read timing at the start of Step 1 and fit
+    the stage boundaries to it.
+
+------------------------------------------------------------
+STEP 0  DECIDE AND RECORD THE BASELINE
+------------------------------------------------------------
+  [ ] Decide: do the pipeline, or stop here (CV line is already complete)
+  [ ] Create 11_cpu_pipeline with src/, tb/, README.md
+  [ ] Record the single-cycle numbers for each 09_assembler_programs program:
+      instructions executed and cycles (CPI = 1). This is the table the
+      pipeline will be compared against in Step 5.
+  Done when: 11_cpu_pipeline exists and the baseline table is saved in its README.
+
+------------------------------------------------------------
+STEP 1  PIPELINE REGISTERS
+------------------------------------------------------------
+  Build:
+  [ ] IF/ID   : pc, instr
+  [ ] ID/EX   : pc, rs1_data, rs2_data, imm, rs1, rs2, rd, funct3,
+                + all control signals
+  [ ] EX/MEM  : alu_out, rs2_data (store data), rd, funct3, pc_plus4,
+                + MEM and WB control signals
+  [ ] MEM/WB  : alu_out, mem_rdata, pc_plus4, rd, + WB control signals
+  [ ] Rv32iPipelineCpu top level wiring the 5 stages; same ports as Rv32iCpu
+      where possible (clk, rst, dbg_*), so the old testbench style carries over
+  [ ] Control signals travel with the instruction; each stage uses only its own
+  [ ] rst clears the pipeline registers and blocks writes (same ~rst gating
+      as the single-cycle CPU)
+  Test (11_cpu_pipeline pipeline_basic):
+  [ ] Program with independent instructions, or NOPs inserted by hand between
+      dependent ones, so no hazards occur
+  [ ] Final registers and memory match the single-cycle CPU
+  [ ] Waveform check in GTKWave: an instruction moves one stage per cycle
+  Done when: hazard-free programs give the same result as 08_cpu_single_cycle.
+
+------------------------------------------------------------
+STEP 2  FORWARDING
+------------------------------------------------------------
+  Build:
+  [ ] Forwarding unit: compare ID/EX rs1/rs2 with EX/MEM rd and MEM/WB rd
+  [ ] Priority: EX/MEM wins over MEM/WB (newest value)
+  [ ] Ignore rd = x0 and instructions that do not write a register
+  [ ] 3-way input muxes on both ALU operands; the store-data path (rs2 for
+      SW/SH/SB) must be forwarded too
+  [ ] WB -> ID bypass for the register-file read/write overlap
+  Test (11_cpu_pipeline forwarding):
+  [ ] EX/MEM -> EX:  add x1; add x2, x1      (distance 1)
+  [ ] MEM/WB -> EX:  add x1; nop; add x2, x1 (distance 2)
+  [ ] Both sources match: newest value is chosen
+  [ ] x0 is never forwarded (write to x0 followed by a read of x0)
+  [ ] Dependent store data, and a branch operand fed by forwarding
+  Done when: dependent ALU chains run correctly with zero stall cycles.
+
+------------------------------------------------------------
+STEP 3  HAZARD DETECTION AND STALLING
+------------------------------------------------------------
+  Build:
+  [ ] Hazard unit: detect a load in EX whose rd equals rs1 or rs2 of the
+      instruction in ID (load-use)
+  [ ] On detection: hold PC and IF/ID, insert a bubble (all controls 0) into
+      ID/EX; forwarding then supplies the value next cycle
+  [ ] A bubble must not write a register or memory
+  Test (11_cpu_pipeline hazard):
+  [ ] lw x1; add x2, x1        -> exactly 1 stall
+  [ ] lw x1; nop; add x2, x1   -> no stall
+  [ ] lw followed by a store using the loaded value as store data
+  [ ] Stall cycles counted and compared with the expected number
+  Done when: all load-use cases are correct and the stall count is exact.
+
+------------------------------------------------------------
+STEP 4  BRANCH HANDLING
+------------------------------------------------------------
+  Build:
+  [ ] Resolve BEQ BNE BLT BGE BLTU BGEU, JAL, JALR in EX using the existing
+      BranchCond and NextPc
+  [ ] On taken branch or any jump: redirect PC and flush IF/ID and ID/EX
+  [ ] Flushed instructions become bubbles and must not commit
+  [ ] JAL / JALR write PC + 4 to rd; JALR target uses the forwarded rs1
+  [ ] Stall and flush together: define which wins (flush wins)
+  Test (11_cpu_pipeline branch):
+  [ ] Branch taken, branch not taken, backward loop branch
+  [ ] JAL, JALR (including a JALR whose rs1 was just produced)
+  [ ] Wrong-path instruction has a visible side effect in the test
+      (register or store) and the test proves it never commits
+  [ ] Branch immediately after a load (stall + forwarding + branch together)
+  Done when: control flow is correct and no wrong-path instruction commits.
+
+------------------------------------------------------------
+STEP 5  VERIFICATION AND CPI COMPARISON
+------------------------------------------------------------
+  [ ] Run on the pipeline: test_prog, fib, sum_array, mul, bubble_sort
+  [ ] Compare final registers and memory with 08_cpu_single_cycle and with the Python
+      reference simulator (09_assembler_programs/tools/rvsim.py)
+  [ ] Run the 10_computer_io programs on a pipelined computer only if wanted
+      (optional; needs the bus/memory timing checked)
+  [ ] Count per program: instructions, cycles, load-use stalls, flushes
+  [ ] Report: CPI = cycles / instructions for single-cycle and pipeline
+  [ ] Sanity check: pipeline CPI should be slightly above 1; it should equal
+      (instructions + stalls + 2 x taken branches/jumps + 4 fill) / instructions
+  [ ] Waveform screenshots/notes for one forwarding, one stall and one flush
+  [ ] Write 11_cpu_pipeline/README.md and update the root README and this plan
+  Done when: every program matches and the CPI table is written.
+
+------------------------------------------------------------
+DEFINITION OF DONE FOR PART 14
+------------------------------------------------------------
+  [ ] All Step 1-5 tests pass and are in run_test.bat
+  [ ] Pipeline results identical to the single-cycle CPU on all programs
+  [ ] CPI table in 11_cpu_pipeline/README.md
+  [ ] Everything committed and pushed
+  [ ] Optional CV line (add only after it is done):
+      "Extended the design to a 5-stage pipeline with forwarding, load-use
+       stalling and branch flushing; verified against the single-cycle core
+       and reported CPI on custom programs."
+
+
+COMPLETED PARTS (DETAIL)
+------------------------------------------------------------
+
+PART 1 - RISC-V ISA                                               [x]
+  Goal: understand the RV32I instruction set before designing hardware.
+  [x] RV32I architecture, x0-x31 registers, Program Counter
+  [x] Fields: opcode, rd, rs1, rs2, funct3, funct7
+  [x] Formats: R, I, S, B, U, J
+  [x] Initial instruction set: ADD SUB AND OR XOR SLL SRL SRA SLT SLTU,
+      ADDI, LW SW, BEQ BNE, JAL JALR, LUI AUIPC
+
+PART 2 - RISC-V ASSEMBLY                                          [x]
+  Goal: learn enough assembly to write programs for the CPU.
+  [x] Register, arithmetic, logical and immediate instructions
+  [x] Load/store, branch and jump instructions
+  [x] Loops and basic functions (used in the Part 12 programs)
+  Flow: Assembly -> Machine instruction -> CPU execution
+
+PART 3 - 32-BIT DATAPATH                                          [x]
+  Goal: move from the 16-bit Nand2Tetris datapath to the 32-bit RV32I one.
+  [x] Add32   [x] Mux32   [x] Register32   [x] PC32
+  Concepts from Projects 1-3 were reused where appropriate; old 16-bit
+  modules were not blindly converted.
+
+PART 4 - RV32I ALU                                                [x]
+  [x] ALU32: ADD SUB AND OR XOR SLL SRL SRA SLT SLTU + zero flag
+  [x] ALU control encoding
+  [x] ALU testbench: all operations and edge cases
+
+PART 5 - REGISTER FILE                                            [x]
+  32 registers x 32 bits, 2 read ports, 1 write port.
+  [x] rs1 / rs2 read, rd write, RegWrite control
+  [x] x0 permanently zero
+  [x] Tests: read/write, simultaneous reads, x0 cannot change
+
+PART 6 - INSTRUCTION DECODER + IMMEDIATE GENERATOR                [x]
+  [x] Decoder: opcode, rd, rs1, rs2, funct3, funct7
+  [x] ImmGen: I, S, B, U, J immediates with correct sign extension
+
+PART 7 - CONTROL UNIT                                             [x]
+  [x] Main control and ALU control
+  [x] Signals: RegWrite, MemRead, MemWrite, ALUSrc, ALUControl, Branch, Jump,
+      and the other required control signals
+
+PART 8 - MEMORY SYSTEM                                            [x]
+  Byte-addressable. RAM16K is only a design reference, not reused.
+  [x] Instruction memory
+  [x] Data memory: LW SW, then LB LH LBU LHU SB SH
+
+PART 9 - PC / BRANCH / JUMP LOGIC                                 [x]
+  [x] PC + 4
+  [x] Branches: BEQ BNE BLT BGE (and BLTU BGEU)
+  [x] Jumps: JAL JALR
+  [x] Branch target, jump target, next-PC selection, branch condition logic
+
+PART 10 - SINGLE-CYCLE CPU                                        [x]
+  Flow: PC -> Instruction memory -> Decoder -> Register file -> ALU ->
+        Data memory -> Write-back -> Register file
+  [x] CPU (Rv32iCpu), ImmGen, Control unit, branch/jump logic, next-PC logic
+  The RV32I counterpart of Nand2Tetris 05_control_unit.
+
+PART 11 - VERIFICATION                                            [x]
+  [x] Testbenches: ALU32, register file, ImmGen, decoder, control unit,
+      instruction memory, data memory, branch/jump logic, CPU
+  [x] Individual instruction tests (covered by the CPU test and programs)
+  [x] Icarus Verilog + GTKWave waveform analysis
+  [x] Verified: register values, ALU outputs, PC progression, memory
+      accesses, branches, jumps, write-back
+  [x] Mid-run reset test (08_cpu_single_cycle cpu_reset)
+
+PART 12 - REAL RISC-V PROGRAMS                                    [x]
+  Flow: Assembly -> Assembler -> Machine code -> Instruction memory ->
+        RV32I CPU -> Execution
+  [x] Arithmetic, loops, memory operations
+  [x] Fibonacci, array operations (sum_array), multiplication routine,
+      sorting (bubble_sort)
+  [x] Cross-checked against an independent emulator (GNU as / Unicorn)
+
+PART 13 - COMPLETE RISC-V COMPUTER                                [x]
+  CPU -> instruction memory (Harvard) and data bus -> RAM + I/O
+  [x] CPU, instruction memory, data memory
+  [x] Memory map: RAM 0x0, I/O 0x10000000, rest unmapped
+  [x] Basic I/O: LED, SWITCH, CONSOLE (simulation only)
+
+
+FINAL PROJECT FLOW
+------------------------------------------------------------
+
+   Nand2Tetris Projects 1-3  [done]
+        -> RV32I ISA -> RISC-V assembly -> 32-bit datapath -> ALU32
+        -> Register file -> Decoder + ImmGen -> Control unit
+        -> Memory + PC / branch logic -> RV32I CPU -> Verification
+        -> Run RISC-V programs -> Complete RISC-V computer
+        -> [OPTIONAL] 5-stage pipeline
+
+
+CV END GOAL
+------------------------------------------------------------
+
+"Designed and verified a 32-bit RV32I RISC-V processor in Verilog,
+implementing the datapath, ALU, register file, instruction decoder, control
+unit, memory interfaces, and branch/jump logic; validated execution using
+custom RISC-V programs cross-checked against an independent emulator."
+
+This is fully supported by Parts 1-13.
+
+
+IMPORTANT
+------------------------------------------------------------
+
+- Hack Assembly is NOT part of the main roadmap.
+- Hack CPU is NOT being built.
+- Nand2Tetris Projects 1-3 remain as the digital-design foundation.
+- RISC-V is the main processor project.
+- Single-cycle CPU comes BEFORE pipelining.
+- Verification is mandatory.
+- No FPGA board: everything is verified in simulation (FPGA and UART dropped).
+- Pipelining is an optional advanced extension.
+
+
+CURRENT POSITION
+------------------------------------------------------------
+
+  Nand2Tetris Projects 1-3        done
+  RV32I ALU, register file        done
+  Decoder, ImmGen, control unit   done
+  Memories, branch / next-PC      done
+  Single-cycle CPU                done
+  Real programs                   done
+  GTKWave, byte/half loads+stores done
+  Memory map + basic I/O          done
+  Reset gating                    done
+                  |
+                  v
+             NEXT STEP
+                  |
+                  v
+  Part 14 Step 0: decide, create 11_cpu_pipeline, record the single-cycle baseline
