@@ -1,6 +1,19 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
 
-Status: **Steps 0-2 done**. Steps 3-5 not started.
+Status: **Steps 0-3 done**. Steps 4-5 not started.
+
+## Step 3: hazard detection and load-use stall
+
+`src/hazard_unit.v` (`HazardUnit`): stall when the instruction in EX is a load (`rd != x0`) whose `rd` equals
+a register the instruction in ID really reads. LUI, AUIPC and JAL read no registers, and only R, S and B types
+read rs2, so there are no false stalls. On a stall PC and IF/ID are held and a bubble (all controls 0) goes into
+ID/EX; the load then reaches MEM/WB and forwarding supplies the value, so the penalty is exactly 1 cycle.
+A stall cannot coincide with a branch/jump redirect (a stall needs a load in EX).
+Tests: `hazard` (program `tb/hazard.s`: load-use on rs1, rs2, store data and address, chained loads, load into x0,
+no stall with one instruction between, no false stall on LUI; 6 stall cycles counted exactly; registers and
+memory equal to the single-cycle CPU) and `hazard_unit` (exhaustive, 262144 vectors).
+Run: `.\run_test.bat 11_cpu_pipeline hazard` and `... hazard_unit`.
+Not yet covered: a branch right after a load (Step 4).
 
 ## Step 2: forwarding
 

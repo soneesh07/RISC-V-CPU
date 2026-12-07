@@ -1,10 +1,13 @@
 // RV32I 5-stage pipelined CPU (optional Part 14).  IF -> ID -> EX -> MEM -> WB
 //
-// STEPS 1-2: pipeline registers and forwarding (EX/MEM and MEM/WB into EX, WB to ID).
-//   - no load-use stall yet (Step 3);
+// STEPS 1-3: pipeline registers, forwarding (EX/MEM and MEM/WB into EX, WB to ID) and
+// load-use stalling (HazardUnit: 1 bubble when the instruction in ID needs a value that
+// the load in EX has not read from memory yet).
 //   - no flush on a taken branch or jump (Step 4): the redirect works, but the two
 //     instructions fetched behind it still run.
-// The `stall` and `flush` wires below are tied to 0 until Steps 3 and 4.
+// The `flush` wire below is tied to 0 until Step 4. A stall can never coincide with a
+// redirect (a stall needs a load in EX, a redirect needs a branch/jump in EX); when
+// Step 4 adds flushing, flush wins over stall anyway.
 //
 // Reuses the single-cycle building blocks unchanged: PC, InstrMem, InstrDecoder, ImmGen,
 // ControlUnit, Regfile, Alu32, BranchCond, NextPc, DataMem.
@@ -42,9 +45,9 @@ module Rv32iPipelineCpu #(
 
     localparam [31:0] NOP = 32'h00000013;       // addi x0, x0, 0
 
-    // Hazard control, driven in later steps.
-    wire stall = 1'b0;      // Step 3: hold PC and IF/ID, bubble into ID/EX
-    wire flush = 1'b0;      // Step 4: bubble into IF/ID and ID/EX
+    // Hazard control.
+    wire stall;                 // Step 3: hold PC and IF/ID, bubble into ID/EX
+    wire flush = 1'b0;          // Step 4: bubble into IF/ID and ID/EX
 
     // ======================= IF =======================
     wire [31:0] pc, if_instr, next_pc, redirect_pc;
@@ -79,6 +82,13 @@ module Rv32iPipelineCpu #(
     InstrDecoder dec(.inst(if_id_instr), .opcode(opcode), .rd(rd), .funct3(funct3),
                      .rs1(rs1), .rs2(rs2), .funct7(funct7));
 
+    // ID/EX fields used by the hazard unit (declared here, written in the ID/EX block)
+    reg  [4:0]  id_ex_rd;
+    reg         id_ex_mem_read;
+
+    HazardUnit haz(.id_ex_mem_read(id_ex_mem_read), .id_ex_rd(id_ex_rd),
+                   .id_opcode(opcode), .id_rs1(rs1), .id_rs2(rs2), .stall(stall));
+
     wire        id_reg_write, id_alu_src_b, id_mem_read, id_mem_write;
     wire        id_branch, id_jump, id_jalr;
     wire [1:0]  id_alu_src_a, id_result_src;
@@ -109,9 +119,9 @@ module Rv32iPipelineCpu #(
 
     // ------------------- ID/EX -------------------
     reg [31:0] id_ex_pc, id_ex_rs1_data, id_ex_rs2_data, id_ex_imm;
-    reg [4:0]  id_ex_rs1, id_ex_rs2, id_ex_rd;
+    reg [4:0]  id_ex_rs1, id_ex_rs2;
     reg [2:0]  id_ex_funct3;
-    reg        id_ex_reg_write, id_ex_alu_src_b, id_ex_mem_read, id_ex_mem_write;
+    reg        id_ex_reg_write, id_ex_alu_src_b, id_ex_mem_write;
     reg        id_ex_branch, id_ex_jump, id_ex_jalr;
     reg [1:0]  id_ex_alu_src_a, id_ex_result_src;
     reg [3:0]  id_ex_alu_ctrl;
