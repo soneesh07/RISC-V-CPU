@@ -1,0 +1,57 @@
+# 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
+
+Status: **Step 0 done** (folder created, baseline recorded). Steps 1-5 not started.
+
+The single-cycle CPU (`08_cpu_single_cycle`) and the computer (`10_computer_io`)
+are not modified. They are the reference for every comparison here.
+
+Stages: IF -> ID -> EX -> MEM -> WB
+
+## Plan
+
+| Step | Work | Test gate |
+|---|---|---|
+| 1 | Pipeline registers (IF/ID, ID/EX, EX/MEM, MEM/WB) | hazard-free programs match the single-cycle CPU |
+| 2 | Forwarding (EX/MEM and MEM/WB into EX, WB to ID bypass) | dependent ALU chains correct, no stall |
+| 3 | Hazard detection and stalling (load-use) | load followed by use correct, exactly 1 stall |
+| 4 | Branch handling (resolve in EX, predict not-taken, flush) | branches and jumps correct, wrong path never commits |
+| 5 | Verification and CPI comparison | all programs match single-cycle and the Python reference |
+
+Rules: one step at a time, a step is finished only when its test passes, one commit per step.
+
+Reused modules (not rewritten): `PC`, `InstrMem`, `InstrDecoder`, `ImmGen`, `ControlUnit`,
+`Regfile`, `Alu32`, `BranchCond`, `NextPc`, `DataMem`.
+
+## Baseline: single-cycle CPU
+
+The single-cycle CPU completes one instruction per clock cycle, so cycles = instructions
+and CPI = 1.00 by construction. The instruction counts below are the numbers printed by
+the existing tests (`09_assembler_programs programs`, `10_computer_io computer`, run on
+2026-12-07, all passing). The pipeline columns are filled in during Step 5, not before.
+
+| Program | Test | Instructions | Single-cycle CPI | Pipeline cycles | Pipeline CPI |
+|---|---|---|---|---|---|
+| fib | `09_assembler_programs programs` | 84 | 1.00 | TBD | TBD |
+| sum_array | `09_assembler_programs programs` | 81 | 1.00 | TBD | TBD |
+| mul | `09_assembler_programs programs` | 110 | 1.00 | TBD | TBD |
+| bubble_sort | `09_assembler_programs programs` | 252 | 1.00 | TBD | TBD |
+| byte_ops | `09_assembler_programs programs` | 381 | 1.00 | TBD | TBD |
+| test_prog | `08_cpu_single_cycle cpu` | 57 (to the halt loop, from the 08 README) | 1.00 | TBD | TBD |
+
+Optional extras for the pipelined computer (only if wanted): `led_count` 39, `switch_echo` 25,
+`hello` 104, `map_probe` 42 instructions (from `10_computer_io computer`).
+
+## Proposed design choices (defaults for Steps 1-4)
+
+- Classic 5-stage pipeline, one instruction fetched per cycle.
+- Branches and jumps resolve in EX; predict not-taken; flush IF/ID and ID/EX when taken.
+- Forwarding into the EX inputs from EX/MEM (newest) and MEM/WB; store data is forwarded too.
+- The register file writes on the clock edge and reads combinationally, so an instruction in
+  ID can read a stale value while another is in WB: add a WB to ID bypass.
+- At the start of Step 1, check the `DataMem` and `InstrMem` read timing and fit the stage
+  boundaries to it.
+
+## Sanity check for Step 5
+
+Pipeline cycles should be close to
+`instructions + load-use stalls + 2 x (taken branches + jumps) + 4` (pipeline fill).
