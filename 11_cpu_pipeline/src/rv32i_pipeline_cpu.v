@@ -1,13 +1,9 @@
 // RV32I 5-stage pipelined CPU (optional Part 14).  IF -> ID -> EX -> MEM -> WB
 //
-// STEPS 1-3: pipeline registers, forwarding (EX/MEM and MEM/WB into EX, WB to ID) and
-// load-use stalling (HazardUnit: 1 bubble when the instruction in ID needs a value that
-// the load in EX has not read from memory yet).
-//   - no flush on a taken branch or jump (Step 4): the redirect works, but the two
-//     instructions fetched behind it still run.
-// The `flush` wire below is tied to 0 until Step 4. A stall can never coincide with a
-// redirect (a stall needs a load in EX, a redirect needs a branch/jump in EX); when
-// Step 4 adds flushing, flush wins over stall anyway.
+// STEPS 1-4: pipeline registers, forwarding (EX/MEM and MEM/WB into EX, WB to ID),
+// load-use stalling (HazardUnit: 1 bubble) and branch handling: predict not-taken,
+// resolve in EX, and on a taken branch or any jump flush IF/ID and ID/EX (2-cycle
+// penalty). Flush wins over stall.
 //
 // Reuses the single-cycle building blocks unchanged: PC, InstrMem, InstrDecoder, ImmGen,
 // ControlUnit, Regfile, Alu32, BranchCond, NextPc, DataMem.
@@ -47,7 +43,7 @@ module Rv32iPipelineCpu #(
 
     // Hazard control.
     wire stall;                 // Step 3: hold PC and IF/ID, bubble into ID/EX
-    wire flush = 1'b0;          // Step 4: bubble into IF/ID and ID/EX
+    wire flush;                 // Step 4: bubble into IF/ID and ID/EX
 
     // ======================= IF =======================
     wire [31:0] pc, if_instr, next_pc, redirect_pc;
@@ -56,8 +52,8 @@ module Rv32iPipelineCpu #(
     wire [31:0] pc_plus4_if = pc + 32'd4;
     assign next_pc = redirect ? redirect_pc : pc_plus4_if;
 
-    // PC is loaded with next_pc every cycle unless stalled; rst forces it to 0
-    PC pc_reg(.in(next_pc), .ld(~stall), .inc(1'b0), .rst(rst), .clk(clk), .out(pc));
+    // PC is loaded with next_pc unless stalled (a flush overrides a stall); rst forces it to 0
+    PC pc_reg(.in(next_pc), .ld(~stall | flush), .inc(1'b0), .rst(rst), .clk(clk), .out(pc));
 
     InstrMem #(.INIT_FILE(PROGRAM)) imem(.addr(pc), .instr(if_instr));
 
@@ -216,6 +212,8 @@ module Rv32iPipelineCpu #(
 
     assign redirect    = ex_branch_taken | id_ex_jump | id_ex_jalr;
     assign redirect_pc = ex_next_pc;
+    // the two younger instructions (in IF and ID) are on the wrong path
+    assign flush       = redirect;
 
     // ------------------- EX/MEM -------------------
     reg [2:0]  ex_mem_funct3;
