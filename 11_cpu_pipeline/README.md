@@ -1,6 +1,23 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
 
-Status: **Step 0 done** (folder created, baseline recorded). Steps 1-5 not started.
+Status: **Step 0 done** (folder created, baseline recorded). **Step 1 written, test not yet run.**
+Steps 2-5 not started.
+
+## Step 1: pipeline registers
+
+Files: `src/rv32i_pipeline_cpu.v` (`Rv32iPipelineCpu`), `tb/pipeline_basic.s` / `.hex` (test program),
+`tb/pipeline_basic_tb.v` (test). Run: `.\run_test.bat 11_cpu_pipeline pipeline_basic`.
+
+- Four pipeline registers (IF/ID, ID/EX, EX/MEM, MEM/WB) carry the data and the control signals.
+- Branches and jumps are resolved in EX and redirect the PC, but there is **no flush yet**, so the two
+  instructions fetched behind a taken branch or jump still run (Step 4).
+- No forwarding and no stall yet: the register file is written at the end of WB, so a result can be read
+  only 4 or more instructions after the producer. The test program has 3 nops between dependent
+  instructions. `stall` and `flush` are wires tied to 0 for Steps 3 and 4.
+- The test runs the program on the single-cycle CPU and on the pipeline at once and compares all
+  registers and all data-memory bytes, and also checks them against values from `rvsim.py`
+  (reference: 58 instructions, halts at `pc = 0xec`).
+- Expected on a pass: `PASS: ... pipeline matches single-cycle CPU and reference`.
 
 The single-cycle CPU (`08_cpu_single_cycle`) and the computer (`10_computer_io`)
 are not modified. They are the reference for every comparison here.
