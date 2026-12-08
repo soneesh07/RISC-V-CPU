@@ -1,6 +1,12 @@
 # 03_registers_memory: Sequential Logic and Memory
 
-Storage, from a single flip-flop up to a 512-word RAM (Nand2Tetris 03_registers_memory). On top of that I built the 32-bit parts the RV32I CPU needs: `Reg32`, the `PC`, and the 32 x 32 register file `Regfile`.
+## What happens here
+
+Gates alone cannot remember anything. A flip-flop stores one bit on a clock edge, and grouping bits gives registers and RAM. The CPU needs two things from this part: the `PC`, which holds the address of the current instruction, and the `Regfile`, which reads two source registers and writes one destination register.
+
+## Details
+
+Storage, from a single flip-flop up to a 512-word RAM (Nand2Tetris Project 3). On top of that I built the 32-bit parts the RV32I CPU needs: `Reg32`, the `PC`, and the 32 x 32 register file `Regfile`.
 
 ```text
 Dff -> Bit -> Reg -> Ram8 -> Ram64 -> Ram512

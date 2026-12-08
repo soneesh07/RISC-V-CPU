@@ -1,5 +1,11 @@
 # 09_test_programs: Real RISC-V Programs
 
+## What happens here
+
+Testing single instructions does not show that they work together. This part runs whole programs (loops, a subroutine, sorting, string handling) on the single-cycle CPU and checks the final registers and memory. It adds no hardware.
+
+## Details
+
 This folder holds the program tests: real RISC-V programs that run on the CPU from 08_cpu_single_cycle. It does not contain an assembler.
 
 The programs are embedded in `tb/programs_tb.v` as machine code, one 32-bit word per instruction, written into each CPU's instruction memory. Every line carries the assembly instruction as a comment.

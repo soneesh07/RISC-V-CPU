@@ -1,5 +1,11 @@
 # 07_branch_nextpc: Branch, Jump and Next-PC Logic
 
+## What happens here
+
+Programs need loops and decisions, so the next instruction is not always the one that follows. `BranchCond` uses the ALU's comparison result to decide whether a branch is taken. `NextPc` then picks `PC + 4`, the branch or JAL target, or the JALR target.
+
+## Details
+
 This part decides whether a branch is taken and works out the next value of the program counter. Both modules are plain Verilog with no dependencies on the other projects.
 
 | Module | File | Purpose |

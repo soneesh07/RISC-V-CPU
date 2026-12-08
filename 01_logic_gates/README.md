@@ -1,6 +1,12 @@
 # 01_logic_gates: Boolean Logic
 
-The base of the whole CPU. Here I build the logic gates, multiplexers and demultiplexers in Verilog, starting from a single NAND gate (Nand2Tetris 01_logic_gates). I also added a few parts I needed later for RV32I: 32-bit muxes and a decoder.
+## What happens here
+
+Every chip in a processor can be built from one gate. This part starts with NAND and combines it into NOT, AND, OR and XOR, then into the circuits that route data: a multiplexer picks one of several inputs, a demultiplexer sends one input to one of several outputs, and a decoder turns a binary number into a single active line. Later parts use these to choose operands, immediates and registers.
+
+## Details
+
+The base of the whole CPU. Here I build the logic gates, multiplexers and demultiplexers in Verilog, starting from a single NAND gate (Nand2Tetris Project 1). I also added a few parts I needed later for RV32I: 32-bit muxes and a decoder.
 
 Everything is built bottom-up: each chip is made from chips I had already tested, not from Verilog operators.
 

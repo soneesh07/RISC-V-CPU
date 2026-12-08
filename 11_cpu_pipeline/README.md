@@ -1,5 +1,11 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU
 
+## What happens here
+
+The single-cycle CPU does all the work of one instruction before starting the next. The pipeline splits that work into five stages, so up to five instructions are in progress at once. This creates hazards: an instruction may need a result that is not written yet (solved by forwarding, or a one-cycle stall after a load), and a taken branch means the instructions fetched behind it must be thrown away (flush).
+
+## Details
+
 `Rv32iPipelineCpu` runs IF -> ID -> EX -> MEM -> WB with four pipeline registers. It is checked in simulation against the single-cycle CPU from `08_cpu_single_cycle`.
 
 ## Design

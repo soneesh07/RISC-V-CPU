@@ -1,5 +1,11 @@
 # 10_computer_io: Memory Map and Basic I/O (a complete computer)
 
+## What happens here
+
+A CPU alone cannot talk to anything. Here an address decoder looks at every data address and sends the access to RAM or to an I/O register. A program lights LEDs, reads switches or prints a character with ordinary loads and stores (memory-mapped I/O).
+
+## Details
+
 The CPU from 08_cpu_single_cycle is put together with RAM and a few memory-mapped I/O registers behind an address decoder, so a program can talk to the outside world with ordinary loads and stores. Everything is checked in simulation.
 
 ```text

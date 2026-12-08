@@ -1,10 +1,8 @@
 # 32-bit RISC-V CPU
 
-My RV32I RISC-V processor in Verilog, built from the ground up: logic gates, adders, ALU, registers, instruction decoder, control unit, memories, branch logic, and finally a complete single-cycle CPU that runs real programs.
+![test](https://github.com/soneesh07/RISC-V-CPU/actions/workflows/test.yml/badge.svg)
 
-I started with the Nand2Tetris digital-design projects (Projects 1-3) as the foundation, then moved on to RISC-V (Projects 4-10). Everything is verified in simulation (there is no FPGA board).
-
-**Where it stands:** the single-cycle CPU works. Every module passes its testbench, the full CPU passes its end-to-end test (35/35 checks), and five real programs (Fibonacci, array sum/max, multiplication, bubble sort, byte and string operations) run correctly on it. Byte and halfword loads and stores are included, and the CPU's waveforms can be inspected in GTKWave. 10_computer_io adds a memory map with RAM and memory-mapped I/O (LEDs, switches, a debug console), and a program that prints `Hello, RV32I!` through it. 11_cpu_pipeline adds a 5-stage pipelined version of the CPU that gives the same results on all six programs, at a CPI of 1.43 (the single-cycle CPU is 1.00).
+An RV32I processor in Verilog, built from logic gates upwards: a single-cycle CPU, a small computer with memory-mapped I/O, and a 5-stage pipelined version. It starts from the Nand2Tetris digital-design projects (1-3) and is verified in simulation only.
 
 ## Folders
 
@@ -47,69 +45,27 @@ The next PC is `PC + 4`, or `PC + imm` for a taken branch or JAL, or `(rs1 + imm
 
 Not supported yet: FENCE, ECALL, EBREAK, CSR instructions, and the M/A/F/D extensions.
 
+## Results
+
+- The single-cycle CPU runs five test programs and its end-to-end test correctly.
+- The pipeline matches it on six programs, with a CPI of 1.43 against 1.00. Clock period has not been measured, so no speedup is claimed.
+- Expected values for the program tests came from an external RISC-V reference that is not in this repository.
+
 ## Running the tests
 
-I use [Icarus Verilog](https://steveicarus.github.io/iverilog/) for simulation. From the repository root in PowerShell:
+Install [Icarus Verilog](https://steveicarus.github.io/iverilog/). From the repository root:
 
-```powershell
-.\run_test.bat ProjectN MODULE
+```text
+./run_all.sh                         # every testbench (Linux or Git Bash); also run by CI
+.\run_test.bat 02_alu alu32          # one testbench (Windows PowerShell)
 ```
 
-For example:
+Each folder README lists its test names.
 
-```powershell
-.\run_test.bat 02_alu alu32          # RV32I ALU
-.\run_test.bat 03_registers_memory regfile        # register file
-.\run_test.bat 04_decoder_immgen ImmGen         # immediate generator
-.\run_test.bat 05_control_unit control_unit   # control unit
-.\run_test.bat 06_memory_system data_mem       # data memory
-.\run_test.bat 07_branch_nextpc next_pc        # next-PC logic
-.\run_test.bat 08_cpu_single_cycle cpu            # full CPU
-.\run_test.bat 09_test_programs programs       # real programs on the CPU
-.\run_test.bat 10_computer_io computer      # CPU + memory map + I/O
-.\run_test.bat 11_cpu_pipeline verify        # pipeline vs single-cycle on six programs + CPI table
-```
+## Limits
 
-The module names for each project are listed in that project's README. The testbenches print `PASS` or `FAIL` for every check and return a non-zero exit code if anything fails, so a good run ends with `ALL TESTS PASSED`.
-
-Current results:
-
-| Test | Result |
-|---|---|
-| `08_cpu_single_cycle cpu` | 35/35 checks passed |
-| `09_test_programs programs` | all five programs pass, 0 mismatches |
-| `10_computer_io addr_decoder` / `io_regs` / `computer` | 82120/82120, 45/45, 4 programs 0 mismatches |
-| `06_memory_system data_mem` | 83/83 checks passed |
-| `05_control_unit main_control` / `control_unit` | 319/319 and 48/48 checks passed |
-| `11_cpu_pipeline verify` | six programs match the single-cycle CPU and the reference values typed into the testbench; pipeline CPI 1.43 (965 instructions in 1382 cycles) |
-
-The test programs are written into the instruction memory by the testbenches themselves (machine code with the assembly in the comments). The rest of the 1024-word instruction memory stays NOP.
-
-## Design notes
-
-- Single-cycle design: each instruction finishes in one clock cycle. Pipelining only comes after this version is fully verified.
-- The PC increases by 4 because RV32I is byte-addressed and instructions are 4 bytes.
-- Data memory is byte-addressable and little-endian, with byte, halfword and word access. Halfword and word accesses must be aligned.
-- 10_computer_io puts an address decoder between the CPU and the memories: RAM at `0x0`, I/O registers at `0x10000000`, everything else unmapped (reads 0, writes ignored). The I/O registers take word access only.
-- Branches use a separate `PC + immediate` adder, because the ALU is busy comparing the two registers.
-- SUB reuses the ALU's adder (`a + ~b + 1`), which is why the adder has a carry-in.
-- Every module has a self-checking testbench. The program tests compare against expected values computed with an external RISC-V reference, which is not part of this repository.
-
-## Roadmap
-
-| Step | Status |
-|---|---|
-| Nand2Tetris Projects 1-3 | Done |
-| 32-bit datapath, ALU, register file | Done |
-| Decoder, immediate generator, control unit | Done |
-| Memories and branch / next-PC logic | Done |
-| Single-cycle CPU | Done |
-| Real programs | Done |
-| GTKWave waveform analysis of the CPU | Done |
-| Byte and halfword loads/stores (LB LH LBU LHU SB SH) | Done |
-| Memory map and basic I/O | Done |
-| 5-stage pipeline (forwarding, load-use stall, branch flush) | Done |
+Data accesses must be aligned. The pipeline has no external I/O bus.
 
 ## License
 
-No license has been specified yet.
+MIT, see [LICENSE](LICENSE).
