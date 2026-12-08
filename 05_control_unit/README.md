@@ -1,6 +1,12 @@
 # 05_control_unit: Control Unit
 
-Part of the CPU roadmap: control unit. Used by the CPU (08_cpu_single_cycle); the full-instruction test also uses the decoder from 04_decoder_immgen.
+## What happens here
+
+The control unit turns the decoded fields into the switches of the datapath: whether to write a register, which values enter the ALU, which ALU operation runs, whether memory is read or written, and whether this is a branch or jump. `MainControl` looks mainly at the opcode, and `AluControl` picks the exact ALU operation.
+
+## Details
+
+Used by the CPU (08_cpu_single_cycle); the full-instruction test also uses the decoder from 04_decoder_immgen.
 
 RV32I control logic for the single-cycle CPU, written in Verilog.
 

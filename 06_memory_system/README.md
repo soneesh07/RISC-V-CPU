@@ -1,5 +1,11 @@
 # 06_memory_system: Memory System
 
+## What happens here
+
+The CPU has two separate memories. Each cycle the PC addresses the instruction memory, which returns the next instruction. Loads and stores use the data memory, which can access one byte, two bytes or four. On a load, the selected bytes are extended to 32 bits; on a store, only the addressed bytes change.
+
+## Details
+
 The instruction memory and data memory for the CPU. Both are plain Verilog with no dependencies on the other projects.
 
 | Module | File | Purpose |

@@ -1,5 +1,11 @@
 # 02_alu: Arithmetic and the ALU
 
+## What happens here
+
+The ALU does the CPU's arithmetic and logic. Half adders make full adders, and full adders chained bit by bit make a ripple-carry adder: each carry feeds the next bit. `Alu32` places that adder next to the logic, shift and compare operations, and the 4-bit `alu_ctrl` picks which result comes out. It serves normal instructions, load and store addresses, and branch comparisons.
+
+## Details
+
 Adders and two ALUs. First the 16-bit Hack ALU from Nand2Tetris, then the 32-bit RV32I ALU (`Alu32`) that the CPU actually uses.
 
 ```text

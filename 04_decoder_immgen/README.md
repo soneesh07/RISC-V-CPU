@@ -1,6 +1,12 @@
 # 04_decoder_immgen: Instruction Decoder and Immediate Generator
 
-Part of the CPU roadmap: instruction decoder and immediate generator. Uses `Mux8way32` from 01_logic_gates; used by the control unit (05_control_unit) and the CPU (08_cpu_single_cycle).
+## What happens here
+
+An instruction is a 32-bit number. The decoder cuts it into fields: which operation (`opcode`, `funct3`, `funct7`) and which registers (`rs1`, `rs2`, `rd`). Constants are scattered across the instruction in a different layout for each format, so `ImmGen` gathers those bits and sign-extends them to 32 bits. Both feed the control unit and the CPU.
+
+## Details
+
+Uses `Mux8way32` from 01_logic_gates; used by the control unit (05_control_unit) and the CPU (08_cpu_single_cycle).
 
 RV32I front-end blocks of the CPU, written in Verilog:
 

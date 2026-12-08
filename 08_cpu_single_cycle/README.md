@@ -1,5 +1,11 @@
 # 08_cpu_single_cycle: RV32I Single-Cycle CPU
 
+## What happens here
+
+All the earlier parts are wired into one processor. In a single clock cycle it fetches the instruction at the PC, decodes it, reads the registers, computes in the ALU, accesses data memory if needed, and prepares the result. On the clock edge the result is written and the PC moves on. One instruction per cycle means CPI is 1.
+
+## Details
+
 This is where everything comes together. `Rv32iCpu` connects all the earlier parts into a working processor in which every instruction finishes in one clock cycle.
 
 ```text
@@ -31,8 +37,8 @@ PC -> InstrMem -> InstrDecoder -> ControlUnit -> control signals
 
 | Stage | Modules | From |
 |---|---|---|
-| Fetch | `PC` (loaded with the next PC every cycle, reset to 0), `InstrMem` | Projects 3, 6 |
-| Decode | `InstrDecoder`, `ImmGen`, `ControlUnit` | Projects 4, 5 |
+| Fetch | `PC` (loaded with the next PC every cycle, reset to 0), `InstrMem` | 03_registers_memory, 06_memory_system |
+| Decode | `InstrDecoder`, `ImmGen`, `ControlUnit` | 04_decoder_immgen, 05_control_unit |
 | Registers | `Regfile` | 03_registers_memory |
 | Execute | `Alu32` | 02_alu |
 | Memory | `DataMem` (LB LH LW LBU LHU SB SH SW) | 06_memory_system |
@@ -130,7 +136,3 @@ The title bar in these screenshots shows `Project8`, the folder's old name.
 ### Things noticed in the waves
 
 - `rst` used to force only the PC to 0, so instruction 0 was executed again during a reset and could write a register or memory. `reg_write` and `mem_write` are now gated with `~rst` inside the CPU (this also covers `dbg_reg_write` and `bus_write`). `run_test.bat 08_cpu_single_cycle cpu_reset` resets in the middle of a run and checks that nothing is written. (`IoRegs` in 10_computer_io also ignores writes while `rst` is high.)
-
-## Next
-
-The memory map and basic I/O are in 10_computer_io, which uses this CPU with `EXT_BUS = 1`.
