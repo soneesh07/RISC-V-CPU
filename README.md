@@ -4,7 +4,7 @@ My RV32I RISC-V processor in Verilog, built from the ground up: logic gates, add
 
 I started with the Nand2Tetris digital-design projects (Projects 1-3) as the foundation, then moved on to RISC-V (Projects 4-10). Everything is verified in simulation (there is no FPGA board).
 
-**Where it stands:** the single-cycle CPU works. Every module passes its testbench, the full CPU passes its end-to-end test (35/35 checks), and five real programs (Fibonacci, array sum/max, multiplication, bubble sort, byte and string operations) run correctly on it. Byte and halfword loads and stores are included, and the CPU's waveforms can be inspected in GTKWave. 10_computer_io adds a memory map with RAM and memory-mapped I/O (LEDs, switches, a debug console), and a program that prints `Hello, RV32I!` through it.
+**Where it stands:** the single-cycle CPU works. Every module passes its testbench, the full CPU passes its end-to-end test (35/35 checks), and five real programs (Fibonacci, array sum/max, multiplication, bubble sort, byte and string operations) run correctly on it. Byte and halfword loads and stores are included, and the CPU's waveforms can be inspected in GTKWave. 10_computer_io adds a memory map with RAM and memory-mapped I/O (LEDs, switches, a debug console), and a program that prints `Hello, RV32I!` through it. 11_cpu_pipeline adds a 5-stage pipelined version of the CPU that gives the same results on all six programs, at a CPI of 1.43 (the single-cycle CPU is 1.00).
 
 ## Folders
 
@@ -20,6 +20,7 @@ I started with the Nand2Tetris digital-design projects (Projects 1-3) as the fou
 | [`08_cpu_single_cycle/`](08_cpu_single_cycle/README.md) | The single-cycle CPU (`Rv32iCpu`) |
 | [`09_assembler_programs/`](09_assembler_programs/README.md) | Running real programs on the CPU |
 | [`10_computer_io/`](10_computer_io/README.md) | Memory map, RAM and memory-mapped I/O: a complete computer |
+| [`11_cpu_pipeline/`](11_cpu_pipeline/README.md) | 5-stage pipelined CPU (`Rv32iPipelineCpu`) with forwarding, load-use stalls and branch flushing, verified against the single-cycle CPU, with a CPI comparison |
 
 Every folder has its own README with the modules, how they work, and how to run their tests.
 
@@ -66,6 +67,7 @@ For example:
 .\run_test.bat 08_cpu_single_cycle cpu            # full CPU
 .\run_test.bat 09_assembler_programs programs       # real programs on the CPU
 .\run_test.bat 10_computer_io computer      # CPU + memory map + I/O
+.\run_test.bat 11_cpu_pipeline verify        # pipeline vs single-cycle on six programs + CPI table
 ```
 
 The module names for each project are listed in that project's README. The testbenches print `PASS` or `FAIL` for every check and return a non-zero exit code if anything fails, so a good run ends with `ALL TESTS PASSED`.
@@ -79,6 +81,7 @@ Current results:
 | `10_computer_io addr_decoder` / `io_regs` / `computer` | 82120/82120, 45/45, 4 programs 0 mismatches |
 | `06_memory_system data_mem` | 83/83 checks passed |
 | `05_control_unit main_control` / `control_unit` | 319/319 and 48/48 checks passed |
+| `11_cpu_pipeline verify` | six programs match the single-cycle CPU and `rvsim.py`; pipeline CPI 1.43 (965 instructions in 1382 cycles) |
 
 When a program is loaded you will see a warning like `Not enough words in the file for the requested range [0:1023]`. It is harmless: the program is shorter than the 1024-word instruction memory and the rest is filled with NOPs.
 
@@ -105,7 +108,7 @@ When a program is loaded you will see a warning like `Not enough words in the fi
 | GTKWave waveform analysis of the CPU | Done |
 | Byte and halfword loads/stores (LB LH LBU LHU SB SH) | Done |
 | Memory map and basic I/O | Done |
-| 5-stage pipeline | Optional |
+| 5-stage pipeline (forwarding, load-use stall, branch flush) | Done |
 
 ## License
 
