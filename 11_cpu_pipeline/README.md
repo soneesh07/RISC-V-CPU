@@ -95,7 +95,7 @@ assembly text; `ffffffff` is a bubble.
 Cycle n of the text diagram is on screen from `25 + 10n` ns to `35 + 10n` ns: forwarding in cycles 4-5
 (65-85 ns), the load-use stall in cycle 6 (85-95 ns) and the flush in cycle 9 (115-125 ns).
 
-No screenshot is checked in yet.
+![GTKWave: forwarding, load-use stall and flush in the 5-stage pipeline (trace program)](waves/pipeline_trace.png)
 
 Not done: a pipelined version of the `10_computer_io` computer (optional).
 
