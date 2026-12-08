@@ -3,6 +3,7 @@ module Mux16_tb;
     reg [15:0] b;
     reg s;
     wire [15:0] out;
+    integer errors = 0;
 
     Mux16 mux1(
         .a(a),
@@ -15,10 +16,12 @@ module Mux16_tb;
         input [15:0] exp;
         begin
             #10
-            if(out == exp)
+            if(out === exp)
                 $display("PASS: a = %b,b = %b, s = %b,out = %b",a,b,s,out);
-            else
-                $display("PASS: a = %b,b = %b, s = %b,out = %b,(expected = %b)",a,b,s,out,exp);
+            else begin
+                $display("FAIL: a = %b,b = %b, s = %b,out = %b,(expected = %b)",a,b,s,out,exp);
+                errors = errors + 1;
+            end
         end
     endtask 
 
@@ -39,7 +42,8 @@ module Mux16_tb;
         s = 1;
         check(16'b0111101100010101);
 
-       $finish; 
+       if (errors != 0) $fatal(1, "%0d test(s) FAILED", errors);
+       $finish;
     end
 
 endmodule

@@ -54,7 +54,7 @@ Not supported: FENCE, ECALL, EBREAK, CSR and the M/A/F/D extensions. An unknown 
 
 ## Testing
 
-`tb/cpu_tb.v` runs a test program that is embedded in the testbench (machine code, with the assembly in the comments). The program uses every kind of supported instruction except the byte and halfword loads and stores (those are tested by `06_memory_system/tb/data_mem_tb.v` and by the `byte_ops` program in 09_assembler_programs): R-type and I-type ALU operations, shifts, SLT and SLTU, LUI, AUIPC, SW and LW, taken and not-taken branches of all six kinds (forward and backward), a small loop, JAL, JALR (including a target with bit 0 set) and a write to x0.
+`tb/cpu_tb.v` runs a test program that is embedded in the testbench (machine code, with the assembly in the comments). The program uses every kind of supported instruction except the byte and halfword loads and stores (those are tested by `06_memory_system/tb/data_mem_tb.v` and by the `byte_ops` program in 09_test_programs): R-type and I-type ALU operations, shifts, SLT and SLTU, LUI, AUIPC, SW and LW, taken and not-taken branches of all six kinds (forward and backward), a small loop, JAL, JALR (including a target with bit 0 set) and a write to x0.
 
 The testbench records every register write the CPU commits in a shadow register file. At the end it compares:
 

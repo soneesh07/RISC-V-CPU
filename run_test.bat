@@ -20,7 +20,7 @@ if /I "%PROJECT%"=="05_control_unit" goto project5
 if /I "%PROJECT%"=="06_memory_system" goto project6
 if /I "%PROJECT%"=="07_branch_nextpc" goto project7
 if /I "%PROJECT%"=="08_cpu_single_cycle" goto project8
-if /I "%PROJECT%"=="09_assembler_programs" goto project9
+if /I "%PROJECT%"=="09_test_programs" goto project9
 if /I "%PROJECT%"=="10_computer_io" goto project10
 if /I "%PROJECT%"=="11_cpu_pipeline" goto project11
 
@@ -209,8 +209,8 @@ if errorlevel 1 goto compile_failed
 goto run_simulation
 
 :project9
-set "SIM_DIR=09_assembler_programs\sim"
-set "TB=09_assembler_programs\tb\%MODULE%_tb.v"
+set "SIM_DIR=09_test_programs\sim"
+set "TB=09_test_programs\tb\%MODULE%_tb.v"
 set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
 set "TOP=%MODULE%_tb"
 if /I "%MODULE%"=="programs" set "TOP=Programs_tb"
@@ -334,7 +334,7 @@ echo ERROR: Testbench not found: %TB%
 exit /b 1
 
 :usage
-echo Usage: run_test.bat 01_logic_gates^|02_alu^|03_registers_memory^|04_decoder_immgen^|05_control_unit^|06_memory_system^|07_branch_nextpc^|08_cpu_single_cycle^|09_assembler_programs^|10_computer_io^|11_cpu_pipeline MODULE
+echo Usage: run_test.bat 01_logic_gates^|02_alu^|03_registers_memory^|04_decoder_immgen^|05_control_unit^|06_memory_system^|07_branch_nextpc^|08_cpu_single_cycle^|09_test_programs^|10_computer_io^|11_cpu_pipeline MODULE
 echo Example: run_test.bat 02_alu alu32
 echo          run_test.bat 04_decoder_immgen ImmGen
 echo          run_test.bat 04_decoder_immgen instr_decoder
@@ -343,7 +343,7 @@ echo          run_test.bat 06_memory_system data_mem
 echo          run_test.bat 07_branch_nextpc next_pc
 echo          run_test.bat 08_cpu_single_cycle cpu
 echo          run_test.bat 08_cpu_single_cycle cpu_reset
-echo          run_test.bat 09_assembler_programs programs
+echo          run_test.bat 09_test_programs programs
 echo          run_test.bat 10_computer_io computer
 echo          run_test.bat 11_cpu_pipeline pipeline_basic
 echo          run_test.bat 11_cpu_pipeline forwarding
