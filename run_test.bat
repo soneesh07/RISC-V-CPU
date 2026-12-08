@@ -52,7 +52,6 @@ if errorlevel 1 goto compile_failed
 goto run_simulation
 
 :project3
-if /I "%MODULE%"=="ram16k" goto ram16k_skipped
 set "SIM_DIR=03_registers_memory\sim"
 set "TB=03_registers_memory\tb\%MODULE%_tb.v"
 set "OUTPUT=%SIM_DIR%\%MODULE%.vvp"
@@ -64,7 +63,7 @@ rem top prevents Icarus from elaborating unrelated top-level legacy RAM modules.
 if /I "%MODULE%"=="reg32" goto project3_reg32
 if /I "%MODULE%"=="regfile" goto project3_regfile
 
-rem Legacy 03_registers_memory tests: RAM16K is deliberately not included.
+rem Legacy 03_registers_memory tests (Dff up to Ram512).
 rem Keep legacy naming compatibility here; reg32/regfile use targeted top-level builds below.
 echo [%TIME%] Compiling %MODULE%...
 iverilog -g2012 -o "%OUTPUT%" ^
@@ -333,11 +332,6 @@ exit /b %SIM_EXIT%
 :missing_testbench
 echo ERROR: Testbench not found: %TB%
 exit /b 1
-
-:ram16k_skipped
-echo RAM16K test is intentionally excluded from this runner.
-echo Its legacy simulation is not required for the RV32I CPU roadmap.
-exit /b 2
 
 :usage
 echo Usage: run_test.bat 01_logic_gates^|02_alu^|03_registers_memory^|04_decoder_immgen^|05_control_unit^|06_memory_system^|07_branch_nextpc^|08_cpu_single_cycle^|09_assembler_programs^|10_computer_io^|11_cpu_pipeline MODULE
