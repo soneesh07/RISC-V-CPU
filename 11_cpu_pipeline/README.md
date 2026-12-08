@@ -1,6 +1,6 @@
-# 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
+# 11_cpu_pipeline: 5-stage pipelined RV32I CPU
 
-Status: **Steps 0-5 done**. Part 14 is complete.
+Status: **Steps 0-5 done**.
 
 ## Step 5: verification and CPI comparison
 
@@ -49,8 +49,8 @@ RTL and failed each time: no flush, flush of IF/ID only, no load-use stall, and 
 The test is therefore able to catch these bugs.
 
 Pipeline diagram (`.\run_test.bat 11_cpu_pipeline trace`, embedded trace program, self-checking: 1 stall, 1 flush,
-the wrong-path instructions at 0x1c and 0x20 never reach WB). This text diagram stands in for the GTKWave check
-of one forwarding, one stall and one flush. Each column is the address of the instruction in that stage and
+the wrong-path instructions at 0x1c and 0x20 never reach WB). This text diagram shows one forwarding, one stall
+and one flush (the same events are in the waveform below). Each column is the address of the instruction in that stage and
 `----` is a bubble:
 
 ```text
@@ -77,7 +77,27 @@ PASS: 1 forwarding shown, 1 load-use stall, 1 flush, wrong path (0x1c, 0x20) nev
   into EX. In cycle 8 the consumer is in EX and takes x3 from MEM/WB.
 - Cycle 9: the taken `bne` (0x18) is in EX; the instructions at 0x1c and 0x20 are killed and fetch continues at 0x24.
 
-Not done: GTKWave screenshots (optional in the plan) and a pipelined version of the `10_computer_io` computer (optional).
+### Waveform (GTKWave)
+
+`trace` also writes `11_cpu_pipeline/sim/trace.vcd` (`$dumpfile` / `$dumpvars` depth 2: the testbench and the
+pipeline CPU's own top-level wires). Run the test first, then from the repository root:
+
+```powershell
+.\run_test.bat 11_cpu_pipeline trace
+gtkwave 11_cpu_pipeline/waves/trace.gtkw
+```
+
+`waves/trace.gtkw` shows the clock and reset, the instruction in each of the five stages (`w_if` ... `w_wb`),
+`stall`, `flush` and `redirect`, `forward_a` / `forward_b`, the register write committed in WB, and the event text
+printed by the testbench. `waves/trace_pc_filter.txt` is the translate filter that shows each stage address as
+assembly text; `ffffffff` is a bubble.
+
+Cycle n of the text diagram is on screen from `25 + 10n` ns to `35 + 10n` ns: forwarding in cycles 4-5
+(65-85 ns), the load-use stall in cycle 6 (85-95 ns) and the flush in cycle 9 (115-125 ns).
+
+![GTKWave: forwarding, load-use stall and flush in the 5-stage pipeline (trace program)](waves/pipeline_trace.png)
+
+Not done: a pipelined version of the `10_computer_io` computer (optional).
 
 ## Step 4: branch handling
 

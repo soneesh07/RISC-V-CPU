@@ -9,7 +9,7 @@ Rv32iCpu #(PROGRAM = "", EXT_BUS = 0) (clk, rst, bus_rdata)
 
 | Port / parameter | Meaning |
 |---|---|
-| `PROGRAM` | Hex file loaded into instruction memory (one 32-bit word per line) |
+| `PROGRAM` | Optional hex file for the instruction memory (one 32-bit word per line, read with `$readmemh`). Empty by default: the testbenches leave it empty and write the program words into the instruction memory themselves. The repository contains no hex files |
 | `EXT_BUS` | `0` (default): the CPU uses its own `DataMem`. `1`: data accesses go out on the `bus_*` ports and the read data comes back on `bus_rdata`; the internal `DataMem` is switched off (used by 10_computer_io) |
 | `clk` | Clock |
 | `rst` | Reset: forces the PC to 0 and blocks register and memory writes while high |
@@ -62,7 +62,7 @@ The testbench records every register write the CPU commits in a shadow register 
 - the two stored words in data memory (`mem[0x100]` and `mem[0x104]`),
 - the final PC (the program ends in a `jal x0, Lend` loop),
 
-against a software model of RV32I.
+against expected values from an external RV32I reference (not in this repository).
 
 Result: `Rv32iCpu Test: 35/35 PASSED` (32 registers, 2 memory words and the final PC).
 
@@ -85,7 +85,7 @@ $dumpfile("08_cpu_single_cycle/sim/cpu.vcd");
 $dumpvars(2, Rv32iCpu_tb);
 ```
 
-Depth 2 dumps the testbench and the CPU's own top-level wires (22 KB). Depth 0 also dumps every gate inside the register file and gives a 10 MB file. A VCD cannot hold an array, so the testbench names every register of the register file (`x0` ... `x31`) as its own wire.
+Depth 2 dumps the testbench and the CPU's own top-level wires (24 KB). Depth 0 also dumps every gate inside the register file and gives a 10 MB file. A VCD cannot hold an array, so the testbench names every register of the register file (`x0` ... `x31`) as its own wire.
 
 Registers have no reset value, so they show `X` until the first write to them. That is harmless for the tests.
 
@@ -112,6 +112,20 @@ Cycle n's instruction is on screen from `25 + 10n` ns to `35 + 10n` ns, and its 
 | `waves/cpu_pc_and_reg_writes.png` (25-135 ns) | `pc` steps by 4, `rd` and `wb_data` show each result being written, and `x1`..`x10` change one clock edge later. `zero` is high for `and x5, x1, x2` (result 0). |
 | `waves/cpu_taken_branch.png` (225-325 ns) | `branch` is high for every branch, `branch_taken` only for the six taken ones, and `next_pc` jumps ahead (0x54 -> 0x5C) when it is. `beq x1, x2, Lx` is not taken, so `pc` continues to 0x88. |
 | `waves/cpu_jal_jalr.png` (325-425 ns) | `jal x22, Lj` writes the link address 0x98 (`pc + 4`). `jalr x28, 0, x27` has ALU result 0xBD but `next_pc` is 0xBC: bit 0 is cleared. |
+
+Register writes (`pc` stepping by 4, results written back):
+
+![GTKWave: pc and register writes, 25-135 ns](waves/cpu_pc_and_reg_writes.png)
+
+Taken and not-taken branches (`branch`, `branch_taken`, `next_pc`):
+
+![GTKWave: taken branches, 225-325 ns](waves/cpu_taken_branch.png)
+
+JAL and JALR (link address, and bit 0 cleared in the JALR target):
+
+![GTKWave: JAL and JALR, 325-425 ns](waves/cpu_jal_jalr.png)
+
+The title bar in these screenshots shows `Project8`, the folder's old name.
 
 ### Things noticed in the waves
 

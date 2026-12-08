@@ -1,4 +1,4 @@
-// RV32I 5-stage pipelined CPU (optional Part 14).  IF -> ID -> EX -> MEM -> WB
+// RV32I 5-stage pipelined CPU   IF -> ID -> EX -> MEM -> WB
 //
 // STEPS 1-4: pipeline registers, forwarding (EX/MEM and MEM/WB into EX, WB to ID),
 // load-use stalling (HazardUnit: 1 bubble) and branch handling: predict not-taken,
@@ -27,7 +27,7 @@
 // dbg_rd and dbg_wb show the register write being committed in WB this cycle.
 // Data memory is the internal DataMem only (no external bus yet).
 module Rv32iPipelineCpu #(
-    parameter PROGRAM = ""          // hex file loaded into instruction memory
+    parameter PROGRAM = ""          // optional $readmemh file for instruction memory
 )(
     input  wire        clk,
     input  wire        rst,

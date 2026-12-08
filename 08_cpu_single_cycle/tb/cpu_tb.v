@@ -2,7 +2,7 @@
 // End-to-end test of Rv32iCpu: runs the test program embedded below (machine code with its assembly in the comments).
 // Every register write that the CPU commits is recorded in a shadow register
 // file; at the end the shadow registers, the two stored words in data memory
-// and the final PC are compared with a software reference model of RV32I.
+// and the final PC are compared with values from an external RV32I reference (not in this repository).
 module Rv32iCpu_tb;
 
     reg         clk = 0;

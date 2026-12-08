@@ -1,6 +1,6 @@
 # 10_computer_io: Memory Map and Basic I/O (a complete computer)
 
-Part 13 of the roadmap. The CPU from 08_cpu_single_cycle is put together with RAM and a few memory-mapped I/O registers behind an address decoder, so a program can talk to the outside world with ordinary loads and stores. Everything is checked in simulation.
+The CPU from 08_cpu_single_cycle is put together with RAM and a few memory-mapped I/O registers behind an address decoder, so a program can talk to the outside world with ordinary loads and stores. Everything is checked in simulation.
 
 ```text
                          +--> RAM  (DataMem, 4 KB)

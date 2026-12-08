@@ -1,10 +1,12 @@
 `timescale 1ns/1ps
-// Part 14, Step 5: pipeline diagram (text version of the waveform check).
+// Part 14, Step 5: pipeline diagram (text version) and waveform file.
 // Runs the embedded trace program on the pipeline and prints, for every cycle, the address of the instruction
 // in each stage ("----" = bubble) and what the hazard logic does in that cycle:
 //   one forwarding (EX/MEM -> EX), one load-use stall, one taken branch (flush).
 // Self-checking: exactly 1 stall and 1 flush, the two wrong-path instructions (0x1c, 0x20)
 // never reach WB, and the final registers are right.
+// It also writes 11_cpu_pipeline/sim/trace.vcd for GTKWave (view: 11_cpu_pipeline/waves/trace.gtkw).
+// In the VCD the stage addresses are the wires w_if, w_id, w_ex, w_mem and w_wb; a bubble shows as ffffffff.
 module Trace_tb;
 
     reg clk = 0;
@@ -45,6 +47,20 @@ module Trace_tb;
         mem_v  <= ex_v;   mem_pc <= pl.id_ex_pc;
         wb_v   <= mem_v;  wb_pc  <= mem_pc;
     end
+
+    // Waveform output. Depth 2 dumps the testbench and the pipeline CPU's own top-level wires and registers
+    // (stall, flush, redirect, forward_a/b, the pipeline registers), not the modules inside it.
+    initial begin
+        $dumpfile("11_cpu_pipeline/sim/trace.vcd");
+        $dumpvars(2, Trace_tb);
+    end
+
+    // Address of the instruction in each stage, for the waveform only (ffffffff = bubble).
+    wire [31:0] w_if  = p_pc;
+    wire [31:0] w_id  = id_v  ? pl.if_id_pc : 32'hffffffff;
+    wire [31:0] w_ex  = ex_v  ? pl.id_ex_pc : 32'hffffffff;
+    wire [31:0] w_mem = mem_v ? mem_pc      : 32'hffffffff;
+    wire [31:0] w_wb  = wb_v  ? wb_pc       : 32'hffffffff;
 
     integer cycle = 0, stalls = 0, flushes = 0, errors = 0, done = 0;
     reg [8*4-1:0] s_if, s_id, s_ex, s_mem, s_wb;

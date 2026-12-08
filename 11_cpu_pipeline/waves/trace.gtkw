@@ -1,0 +1,59 @@
+[*]
+[*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
+[*]
+[dumpfile] "11_cpu_pipeline/sim/trace.vcd"
+[timestart] 0
+[size] 1800 900
+[pos] -1 -1
+*-16.649897 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 273
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 401
+@200
+---- clock / reset ---
+@28
+Trace_tb.clk
+Trace_tb.rst
+@200
+---- instruction in each stage (bubble = ffffffff) ---
+@2022
+^1 11_cpu_pipeline/waves/trace_pc_filter.txt
+Trace_tb.w_if[31:0]
+@2022
+^1 11_cpu_pipeline/waves/trace_pc_filter.txt
+Trace_tb.w_id[31:0]
+@2022
+^1 11_cpu_pipeline/waves/trace_pc_filter.txt
+Trace_tb.w_ex[31:0]
+@2022
+^1 11_cpu_pipeline/waves/trace_pc_filter.txt
+Trace_tb.w_mem[31:0]
+@2022
+^1 11_cpu_pipeline/waves/trace_pc_filter.txt
+Trace_tb.w_wb[31:0]
+@200
+---- hazard control ---
+@28
+Trace_tb.pl.stall
+Trace_tb.pl.flush
+Trace_tb.pl.redirect
+@200
+---- forwarding (00 none, 01 MEM/WB, 10 EX/MEM) ---
+@28
+Trace_tb.pl.forward_a[1:0]
+Trace_tb.pl.forward_b[1:0]
+@200
+---- write-back (register write committed in WB) ---
+@28
+Trace_tb.p_rw
+@24
+Trace_tb.p_rd[4:0]
+@22
+Trace_tb.p_wb[31:0]
+@200
+---- event text from the testbench ---
+@800
+Trace_tb.note[479:0]
+[pattern_trace] 1
+[pattern_trace] 0

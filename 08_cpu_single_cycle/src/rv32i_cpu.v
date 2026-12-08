@@ -15,7 +15,7 @@
 // bus_rdata comes back from outside (10_computer_io: memory map, RAM and I/O); the
 // internal DataMem is then switched off. The bus_* outputs are always driven.
 module Rv32iCpu #(
-    parameter PROGRAM = "",         // hex file loaded into instruction memory
+    parameter PROGRAM = "",         // optional $readmemh file for instruction memory
     parameter EXT_BUS = 0           // 1 = data accesses use the bus_* ports
 )(
     input  wire        clk,
