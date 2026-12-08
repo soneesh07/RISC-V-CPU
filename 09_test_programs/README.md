@@ -1,6 +1,6 @@
-# 09_assembler_programs: Real RISC-V Programs
+# 09_test_programs: Real RISC-V Programs
 
-This folder holds the program tests: real RISC-V programs that run on the CPU from 08_cpu_single_cycle. It does not contain an assembler. The folder name is a leftover from the roadmap and is kept so that paths do not change.
+This folder holds the program tests: real RISC-V programs that run on the CPU from 08_cpu_single_cycle. It does not contain an assembler.
 
 The programs are embedded in `tb/programs_tb.v` as machine code, one 32-bit word per instruction, written into each CPU's instruction memory. Every line carries the assembly instruction as a comment.
 
@@ -39,7 +39,7 @@ The expected values were computed with an external RISC-V reference (an emulator
 From the repository root in PowerShell (needs Icarus Verilog):
 
 ```powershell
-.\run_test.bat 09_assembler_programs programs
+.\run_test.bat 09_test_programs programs
 ```
 
 A good run prints a `PASS` line for each program and ends with `ALL TESTS PASSED`.

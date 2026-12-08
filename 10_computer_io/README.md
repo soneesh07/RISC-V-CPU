@@ -41,7 +41,7 @@ Rules worth knowing:
 
 ### How the CPU was changed
 
-`Rv32iCpu` has a new parameter `EXT_BUS` (default 0) and bus ports `bus_addr`, `bus_wdata`, `bus_funct3`, `bus_read`, `bus_write`, `bus_rdata`. With `EXT_BUS = 0` it uses its own `DataMem` exactly as before, so 08_cpu_single_cycle and 09_assembler_programs and their tests did not change. `Rv32iComputer` sets `EXT_BUS = 1`: the data accesses then go out on the bus, `bus_rdata` comes back from the decoder / RAM / I/O, and the CPU's own `DataMem` is switched off. The `bus_*` outputs are always driven, so they are also visible in waveforms.
+`Rv32iCpu` has a new parameter `EXT_BUS` (default 0) and bus ports `bus_addr`, `bus_wdata`, `bus_funct3`, `bus_read`, `bus_write`, `bus_rdata`. With `EXT_BUS = 0` it uses its own `DataMem` exactly as before, so 08_cpu_single_cycle and 09_test_programs and their tests did not change. `Rv32iComputer` sets `EXT_BUS = 1`: the data accesses then go out on the bus, `bus_rdata` comes back from the decoder / RAM / I/O, and the CPU's own `DataMem` is switched off. The `bus_*` outputs are always driven, so they are also visible in waveforms.
 
 ## The programs (embedded in `tb/computer_tb.v`)
 

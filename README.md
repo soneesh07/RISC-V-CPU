@@ -18,7 +18,7 @@ I started with the Nand2Tetris digital-design projects (Projects 1-3) as the fou
 | [`06_memory_system/`](06_memory_system/README.md) | Instruction memory and data memory |
 | [`07_branch_nextpc/`](07_branch_nextpc/README.md) | Branch condition and next-PC logic |
 | [`08_cpu_single_cycle/`](08_cpu_single_cycle/README.md) | The single-cycle CPU (`Rv32iCpu`) |
-| [`09_assembler_programs/`](09_assembler_programs/README.md) | Running real programs on the CPU |
+| [`09_test_programs/`](09_test_programs/README.md) | Running real programs on the CPU |
 | [`10_computer_io/`](10_computer_io/README.md) | Memory map, RAM and memory-mapped I/O: a complete computer |
 | [`11_cpu_pipeline/`](11_cpu_pipeline/README.md) | 5-stage pipelined CPU (`Rv32iPipelineCpu`) with forwarding, load-use stalls and branch flushing, verified against the single-cycle CPU, with a CPI comparison |
 
@@ -65,7 +65,7 @@ For example:
 .\run_test.bat 06_memory_system data_mem       # data memory
 .\run_test.bat 07_branch_nextpc next_pc        # next-PC logic
 .\run_test.bat 08_cpu_single_cycle cpu            # full CPU
-.\run_test.bat 09_assembler_programs programs       # real programs on the CPU
+.\run_test.bat 09_test_programs programs       # real programs on the CPU
 .\run_test.bat 10_computer_io computer      # CPU + memory map + I/O
 .\run_test.bat 11_cpu_pipeline verify        # pipeline vs single-cycle on six programs + CPI table
 ```
@@ -77,7 +77,7 @@ Current results:
 | Test | Result |
 |---|---|
 | `08_cpu_single_cycle cpu` | 35/35 checks passed |
-| `09_assembler_programs programs` | all five programs pass, 0 mismatches |
+| `09_test_programs programs` | all five programs pass, 0 mismatches |
 | `10_computer_io addr_decoder` / `io_regs` / `computer` | 82120/82120, 45/45, 4 programs 0 mismatches |
 | `06_memory_system data_mem` | 83/83 checks passed |
 | `05_control_unit main_control` / `control_unit` | 319/319 and 48/48 checks passed |
