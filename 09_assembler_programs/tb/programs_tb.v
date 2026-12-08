@@ -1,10 +1,12 @@
 `timescale 1ns/1ps
-// Runs five assembled programs (09_assembler_programs/programs/*.hex) on five Rv32iCpu instances in
+// Runs five programs (fib, sum_array, mul, bubble_sort, byte_ops), each embedded below as machine
+// code with its assembly in the comments, on five Rv32iCpu instances in
 // parallel. Every committed register write is recorded in a shadow register file; at the
 // end all 32 registers, the data-memory words and the final PC are compared with the
 // expected values (checked independently: Fibonacci, sum/max, multiplication, sorting,
-// byte/halfword loads and stores). The expected values come from the Unicorn RISC-V
-// emulator running the GNU-assembled program (see 09_assembler_programs/tools/oracle_check.py).
+// byte/halfword loads and stores). The expected values were computed with an
+// external RISC-V reference (an emulator running the same machine code) and typed into this
+// testbench; they are not produced by the RTL.
 module Programs_tb;
 
     reg clk = 0;
@@ -12,33 +14,244 @@ module Programs_tb;
     wire [31:0] pc0, instr0, wb0;
     wire        rw0;
     wire [4:0]  rd0;
-    Rv32iCpu #(.PROGRAM("09_assembler_programs/programs/fib.hex")) cpu0(
+    Rv32iCpu cpu0(
         .clk(clk), .rst(rst), .dbg_pc(pc0), .dbg_instr(instr0),
         .dbg_reg_write(rw0), .dbg_rd(rd0), .dbg_wb(wb0));
+    // Program 'fib' (14 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        cpu0.imem.mem[0] = 32'h00000293;  // 0x00: addi x5, x0, 0
+        cpu0.imem.mem[1] = 32'h00100313;  // 0x04: addi x6, x0, 1
+        cpu0.imem.mem[2] = 32'h20000e13;  // 0x08: addi x28, x0, 512
+        cpu0.imem.mem[3] = 32'h00000e93;  // 0x0c: addi x29, x0, 0
+        cpu0.imem.mem[4] = 32'h00b00f13;  // 0x10: addi x30, x0, 11
+        cpu0.imem.mem[5] = 32'h005e2023;  // 0x14: sw x5, 0(x28)
+        cpu0.imem.mem[6] = 32'h004e0e13;  // 0x18: addi x28, x28, 4
+        cpu0.imem.mem[7] = 32'h006283b3;  // 0x1c: add x7, x5, x6
+        cpu0.imem.mem[8] = 32'h00030293;  // 0x20: addi x5, x6, 0
+        cpu0.imem.mem[9] = 32'h00038313;  // 0x24: addi x6, x7, 0
+        cpu0.imem.mem[10] = 32'h001e8e93;  // 0x28: addi x29, x29, 1
+        cpu0.imem.mem[11] = 32'hffeec4e3;  // 0x2c: blt x29, x30, -24  # -> 0x14
+        cpu0.imem.mem[12] = 32'hffce2503;  // 0x30: lw x10, -4(x28)
+        cpu0.imem.mem[13] = 32'h0000006f;  // 0x34: jal x0, 0  # -> 0x34
+    end
     wire [31:0] pc1, instr1, wb1;
     wire        rw1;
     wire [4:0]  rd1;
-    Rv32iCpu #(.PROGRAM("09_assembler_programs/programs/sum_array.hex")) cpu1(
+    Rv32iCpu cpu1(
         .clk(clk), .rst(rst), .dbg_pc(pc1), .dbg_instr(instr1),
         .dbg_reg_write(rw1), .dbg_rd(rd1), .dbg_wb(wb1));
+    // Program 'sum_array' (30 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        cpu1.imem.mem[0] = 32'h30000e13;  // 0x00: addi x28, x0, 768
+        cpu1.imem.mem[1] = 32'h00300293;  // 0x04: addi x5, x0, 3
+        cpu1.imem.mem[2] = 32'h005e2023;  // 0x08: sw x5, 0(x28)
+        cpu1.imem.mem[3] = 32'hfff00293;  // 0x0c: addi x5, x0, -1
+        cpu1.imem.mem[4] = 32'h005e2223;  // 0x10: sw x5, 4(x28)
+        cpu1.imem.mem[5] = 32'h00400293;  // 0x14: addi x5, x0, 4
+        cpu1.imem.mem[6] = 32'h005e2423;  // 0x18: sw x5, 8(x28)
+        cpu1.imem.mem[7] = 32'h00100293;  // 0x1c: addi x5, x0, 1
+        cpu1.imem.mem[8] = 32'h005e2623;  // 0x20: sw x5, 12(x28)
+        cpu1.imem.mem[9] = 32'h00500293;  // 0x24: addi x5, x0, 5
+        cpu1.imem.mem[10] = 32'h005e2823;  // 0x28: sw x5, 16(x28)
+        cpu1.imem.mem[11] = 32'h00900293;  // 0x2c: addi x5, x0, 9
+        cpu1.imem.mem[12] = 32'h005e2a23;  // 0x30: sw x5, 20(x28)
+        cpu1.imem.mem[13] = 32'h00200293;  // 0x34: addi x5, x0, 2
+        cpu1.imem.mem[14] = 32'h005e2c23;  // 0x38: sw x5, 24(x28)
+        cpu1.imem.mem[15] = 32'h00600293;  // 0x3c: addi x5, x0, 6
+        cpu1.imem.mem[16] = 32'h005e2e23;  // 0x40: sw x5, 28(x28)
+        cpu1.imem.mem[17] = 32'h00800e93;  // 0x44: addi x29, x0, 8
+        cpu1.imem.mem[18] = 32'h00000293;  // 0x48: addi x5, x0, 0
+        cpu1.imem.mem[19] = 32'h00000513;  // 0x4c: addi x10, x0, 0
+        cpu1.imem.mem[20] = 32'h000e2583;  // 0x50: lw x11, 0(x28)
+        cpu1.imem.mem[21] = 32'h00229313;  // 0x54: slli x6, x5, 2
+        cpu1.imem.mem[22] = 32'h01c30333;  // 0x58: add x6, x6, x28
+        cpu1.imem.mem[23] = 32'h00032383;  // 0x5c: lw x7, 0(x6)
+        cpu1.imem.mem[24] = 32'h00750533;  // 0x60: add x10, x10, x7
+        cpu1.imem.mem[25] = 32'h0075d463;  // 0x64: bge x11, x7, 8  # -> 0x6c
+        cpu1.imem.mem[26] = 32'h00038593;  // 0x68: addi x11, x7, 0
+        cpu1.imem.mem[27] = 32'h00128293;  // 0x6c: addi x5, x5, 1
+        cpu1.imem.mem[28] = 32'hffd2c2e3;  // 0x70: blt x5, x29, -28  # -> 0x54
+        cpu1.imem.mem[29] = 32'h0000006f;  // 0x74: jal x0, 0  # -> 0x74
+    end
     wire [31:0] pc2, instr2, wb2;
     wire        rw2;
     wire [4:0]  rd2;
-    Rv32iCpu #(.PROGRAM("09_assembler_programs/programs/mul.hex")) cpu2(
+    Rv32iCpu cpu2(
         .clk(clk), .rst(rst), .dbg_pc(pc2), .dbg_instr(instr2),
         .dbg_reg_write(rw2), .dbg_rd(rd2), .dbg_wb(wb2));
+    // Program 'mul' (19 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        cpu2.imem.mem[0] = 32'h00d00513;  // 0x00: addi x10, x0, 13
+        cpu2.imem.mem[1] = 32'h00b00593;  // 0x04: addi x11, x0, 11
+        cpu2.imem.mem[2] = 32'h01c000ef;  // 0x08: jal x1, 28  # -> 0x24
+        cpu2.imem.mem[3] = 32'h00050913;  // 0x0c: addi x18, x10, 0
+        cpu2.imem.mem[4] = 32'h4d200513;  // 0x10: addi x10, x0, 1234
+        cpu2.imem.mem[5] = 32'h23700593;  // 0x14: addi x11, x0, 567
+        cpu2.imem.mem[6] = 32'h00c000ef;  // 0x18: jal x1, 12  # -> 0x24
+        cpu2.imem.mem[7] = 32'h00050993;  // 0x1c: addi x19, x10, 0
+        cpu2.imem.mem[8] = 32'h0000006f;  // 0x20: jal x0, 0  # -> 0x20
+        cpu2.imem.mem[9] = 32'h00000293;  // 0x24: addi x5, x0, 0
+        cpu2.imem.mem[10] = 32'h00058e63;  // 0x28: beq x11, x0, 28  # -> 0x44
+        cpu2.imem.mem[11] = 32'h0015f313;  // 0x2c: andi x6, x11, 1
+        cpu2.imem.mem[12] = 32'h00030463;  // 0x30: beq x6, x0, 8  # -> 0x38
+        cpu2.imem.mem[13] = 32'h00a282b3;  // 0x34: add x5, x5, x10
+        cpu2.imem.mem[14] = 32'h00151513;  // 0x38: slli x10, x10, 1
+        cpu2.imem.mem[15] = 32'h0015d593;  // 0x3c: srli x11, x11, 1
+        cpu2.imem.mem[16] = 32'hfe9ff06f;  // 0x40: jal x0, -24  # -> 0x28
+        cpu2.imem.mem[17] = 32'h00028513;  // 0x44: addi x10, x5, 0
+        cpu2.imem.mem[18] = 32'h00008067;  // 0x48: jalr x0, 0(x1)
+    end
     wire [31:0] pc3, instr3, wb3;
     wire        rw3;
     wire [4:0]  rd3;
-    Rv32iCpu #(.PROGRAM("09_assembler_programs/programs/bubble_sort.hex")) cpu3(
+    Rv32iCpu cpu3(
         .clk(clk), .rst(rst), .dbg_pc(pc3), .dbg_instr(instr3),
         .dbg_reg_write(rw3), .dbg_rd(rd3), .dbg_wb(wb3));
+    // Program 'bubble_sort' (31 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        cpu3.imem.mem[0] = 32'h40000e13;  // 0x00: addi x28, x0, 1024
+        cpu3.imem.mem[1] = 32'h00500293;  // 0x04: addi x5, x0, 5
+        cpu3.imem.mem[2] = 32'h005e2023;  // 0x08: sw x5, 0(x28)
+        cpu3.imem.mem[3] = 32'hffe00293;  // 0x0c: addi x5, x0, -2
+        cpu3.imem.mem[4] = 32'h005e2223;  // 0x10: sw x5, 4(x28)
+        cpu3.imem.mem[5] = 32'h00900293;  // 0x14: addi x5, x0, 9
+        cpu3.imem.mem[6] = 32'h005e2423;  // 0x18: sw x5, 8(x28)
+        cpu3.imem.mem[7] = 32'h00100293;  // 0x1c: addi x5, x0, 1
+        cpu3.imem.mem[8] = 32'h005e2623;  // 0x20: sw x5, 12(x28)
+        cpu3.imem.mem[9] = 32'h00700293;  // 0x24: addi x5, x0, 7
+        cpu3.imem.mem[10] = 32'h005e2823;  // 0x28: sw x5, 16(x28)
+        cpu3.imem.mem[11] = 32'hffd00293;  // 0x2c: addi x5, x0, -3
+        cpu3.imem.mem[12] = 32'h005e2a23;  // 0x30: sw x5, 20(x28)
+        cpu3.imem.mem[13] = 32'h00800293;  // 0x34: addi x5, x0, 8
+        cpu3.imem.mem[14] = 32'h005e2c23;  // 0x38: sw x5, 24(x28)
+        cpu3.imem.mem[15] = 32'h000e2e23;  // 0x3c: sw x0, 28(x28)
+        cpu3.imem.mem[16] = 32'h00700413;  // 0x40: addi x8, x0, 7
+        cpu3.imem.mem[17] = 32'h02040a63;  // 0x44: beq x8, x0, 52  # -> 0x78
+        cpu3.imem.mem[18] = 32'h00000293;  // 0x48: addi x5, x0, 0
+        cpu3.imem.mem[19] = 32'h000e0e93;  // 0x4c: addi x29, x28, 0
+        cpu3.imem.mem[20] = 32'h000ea303;  // 0x50: lw x6, 0(x29)
+        cpu3.imem.mem[21] = 32'h004ea383;  // 0x54: lw x7, 4(x29)
+        cpu3.imem.mem[22] = 32'h0063d663;  // 0x58: bge x7, x6, 12  # -> 0x64
+        cpu3.imem.mem[23] = 32'h007ea023;  // 0x5c: sw x7, 0(x29)
+        cpu3.imem.mem[24] = 32'h006ea223;  // 0x60: sw x6, 4(x29)
+        cpu3.imem.mem[25] = 32'h004e8e93;  // 0x64: addi x29, x29, 4
+        cpu3.imem.mem[26] = 32'h00128293;  // 0x68: addi x5, x5, 1
+        cpu3.imem.mem[27] = 32'hfe82c2e3;  // 0x6c: blt x5, x8, -28  # -> 0x50
+        cpu3.imem.mem[28] = 32'hfff40413;  // 0x70: addi x8, x8, -1
+        cpu3.imem.mem[29] = 32'hfd1ff06f;  // 0x74: jal x0, -48  # -> 0x44
+        cpu3.imem.mem[30] = 32'h0000006f;  // 0x78: jal x0, 0  # -> 0x78
+    end
     wire [31:0] pc4, instr4, wb4;
     wire        rw4;
     wire [4:0]  rd4;
-    Rv32iCpu #(.PROGRAM("09_assembler_programs/programs/byte_ops.hex")) cpu4(
+    Rv32iCpu cpu4(
         .clk(clk), .rst(rst), .dbg_pc(pc4), .dbg_instr(instr4),
         .dbg_reg_write(rw4), .dbg_rd(rd4), .dbg_wb(wb4));
+    // Program 'byte_ops' (97 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        cpu4.imem.mem[0] = 32'h60000413;  // 0x00: addi x8, x0, 1536
+        cpu4.imem.mem[1] = 32'h80f2a2b7;  // 0x04: lui x5, 0x80f2a
+        cpu4.imem.mem[2] = 32'h50128293;  // 0x08: addi x5, x5, 1281
+        cpu4.imem.mem[3] = 32'h00542023;  // 0x0c: sw x5, 0(x8)
+        cpu4.imem.mem[4] = 32'h00040503;  // 0x10: lb x10, 0(x8)
+        cpu4.imem.mem[5] = 32'h00140583;  // 0x14: lb x11, 1(x8)
+        cpu4.imem.mem[6] = 32'h00240603;  // 0x18: lb x12, 2(x8)
+        cpu4.imem.mem[7] = 32'h00340683;  // 0x1c: lb x13, 3(x8)
+        cpu4.imem.mem[8] = 32'h00144703;  // 0x20: lbu x14, 1(x8)
+        cpu4.imem.mem[9] = 32'h00344783;  // 0x24: lbu x15, 3(x8)
+        cpu4.imem.mem[10] = 32'h00041803;  // 0x28: lh x16, 0(x8)
+        cpu4.imem.mem[11] = 32'h00241883;  // 0x2c: lh x17, 2(x8)
+        cpu4.imem.mem[12] = 32'h00045483;  // 0x30: lhu x9, 0(x8)
+        cpu4.imem.mem[13] = 32'h00245903;  // 0x34: lhu x18, 2(x8)
+        cpu4.imem.mem[14] = 32'ha5a5a2b7;  // 0x38: lui x5, 0xa5a5a
+        cpu4.imem.mem[15] = 32'h5a528293;  // 0x3c: addi x5, x5, 1445
+        cpu4.imem.mem[16] = 32'h00542423;  // 0x40: sw x5, 8(x8)
+        cpu4.imem.mem[17] = 32'h112232b7;  // 0x44: lui x5, 0x11223
+        cpu4.imem.mem[18] = 32'h34428293;  // 0x48: addi x5, x5, 836
+        cpu4.imem.mem[19] = 32'h00542223;  // 0x4c: sw x5, 4(x8)
+        cpu4.imem.mem[20] = 32'h00442383;  // 0x50: lw x7, 4(x8)
+        cpu4.imem.mem[21] = 32'h02742023;  // 0x54: sw x7, 32(x8)
+        cpu4.imem.mem[22] = 32'h0ab00313;  // 0x58: addi x6, x0, 171
+        cpu4.imem.mem[23] = 32'h006402a3;  // 0x5c: sb x6, 5(x8)
+        cpu4.imem.mem[24] = 32'h00442383;  // 0x60: lw x7, 4(x8)
+        cpu4.imem.mem[25] = 32'h02742223;  // 0x64: sw x7, 36(x8)
+        cpu4.imem.mem[26] = 32'h0000c337;  // 0x68: lui x6, 0xc
+        cpu4.imem.mem[27] = 32'heef30313;  // 0x6c: addi x6, x6, -273
+        cpu4.imem.mem[28] = 32'h00641323;  // 0x70: sh x6, 6(x8)
+        cpu4.imem.mem[29] = 32'h00442383;  // 0x74: lw x7, 4(x8)
+        cpu4.imem.mem[30] = 32'h02742423;  // 0x78: sw x7, 40(x8)
+        cpu4.imem.mem[31] = 32'h00001337;  // 0x7c: lui x6, 0x1
+        cpu4.imem.mem[32] = 32'h23430313;  // 0x80: addi x6, x6, 564
+        cpu4.imem.mem[33] = 32'h00640223;  // 0x84: sb x6, 4(x8)
+        cpu4.imem.mem[34] = 32'h00442383;  // 0x88: lw x7, 4(x8)
+        cpu4.imem.mem[35] = 32'h02742623;  // 0x8c: sw x7, 44(x8)
+        cpu4.imem.mem[36] = 32'h00008337;  // 0x90: lui x6, 0x8
+        cpu4.imem.mem[37] = 32'hfff30313;  // 0x94: addi x6, x6, -1
+        cpu4.imem.mem[38] = 32'h00641223;  // 0x98: sh x6, 4(x8)
+        cpu4.imem.mem[39] = 32'h00442983;  // 0x9c: lw x19, 4(x8)
+        cpu4.imem.mem[40] = 32'h00441a03;  // 0xa0: lh x20, 4(x8)
+        cpu4.imem.mem[41] = 32'h00641a83;  // 0xa4: lh x21, 6(x8)
+        cpu4.imem.mem[42] = 32'h00740b03;  // 0xa8: lb x22, 7(x8)
+        cpu4.imem.mem[43] = 32'h00042b83;  // 0xac: lw x23, 0(x8)
+        cpu4.imem.mem[44] = 32'h00842c03;  // 0xb0: lw x24, 8(x8)
+        cpu4.imem.mem[45] = 32'h70000f93;  // 0xb4: addi x31, x0, 1792
+        cpu4.imem.mem[46] = 32'h6c6c62b7;  // 0xb8: lui x5, 0x6c6c6
+        cpu4.imem.mem[47] = 32'h54828293;  // 0xbc: addi x5, x5, 1352
+        cpu4.imem.mem[48] = 32'h005fa023;  // 0xc0: sw x5, 0(x31)
+        cpu4.imem.mem[49] = 32'h522032b7;  // 0xc4: lui x5, 0x52203
+        cpu4.imem.mem[50] = 32'hc6f28293;  // 0xc8: addi x5, x5, -913
+        cpu4.imem.mem[51] = 32'h005fa223;  // 0xcc: sw x5, 4(x31)
+        cpu4.imem.mem[52] = 32'h493232b7;  // 0xd0: lui x5, 0x49323
+        cpu4.imem.mem[53] = 32'h35628293;  // 0xd4: addi x5, x5, 854
+        cpu4.imem.mem[54] = 32'h005fa423;  // 0xd8: sw x5, 8(x31)
+        cpu4.imem.mem[55] = 32'h02100293;  // 0xdc: addi x5, x0, 33
+        cpu4.imem.mem[56] = 32'h005fa623;  // 0xe0: sw x5, 12(x31)
+        cpu4.imem.mem[57] = 32'h00000313;  // 0xe4: addi x6, x0, 0
+        cpu4.imem.mem[58] = 32'h006f83b3;  // 0xe8: add x7, x31, x6
+        cpu4.imem.mem[59] = 32'h0003ce03;  // 0xec: lbu x28, 0(x7)
+        cpu4.imem.mem[60] = 32'h000e0663;  // 0xf0: beq x28, x0, 12  # -> 0xfc
+        cpu4.imem.mem[61] = 32'h00130313;  // 0xf4: addi x6, x6, 1
+        cpu4.imem.mem[62] = 32'hff1ff06f;  // 0xf8: jal x0, -16  # -> 0xe8
+        cpu4.imem.mem[63] = 32'h00000293;  // 0xfc: addi x5, x0, 0
+        cpu4.imem.mem[64] = 32'h0262d663;  // 0x100: bge x5, x6, 44  # -> 0x12c
+        cpu4.imem.mem[65] = 32'h005f83b3;  // 0x104: add x7, x31, x5
+        cpu4.imem.mem[66] = 32'h0003ce03;  // 0x108: lbu x28, 0(x7)
+        cpu4.imem.mem[67] = 32'h06100e93;  // 0x10c: addi x29, x0, 97
+        cpu4.imem.mem[68] = 32'h01de4a63;  // 0x110: blt x28, x29, 20  # -> 0x124
+        cpu4.imem.mem[69] = 32'h07a00e93;  // 0x114: addi x29, x0, 122
+        cpu4.imem.mem[70] = 32'h01cec663;  // 0x118: blt x29, x28, 12  # -> 0x124
+        cpu4.imem.mem[71] = 32'hfe0e0e13;  // 0x11c: addi x28, x28, -32
+        cpu4.imem.mem[72] = 32'h01c38023;  // 0x120: sb x28, 0(x7)
+        cpu4.imem.mem[73] = 32'h00128293;  // 0x124: addi x5, x5, 1
+        cpu4.imem.mem[74] = 32'hfd9ff06f;  // 0x128: jal x0, -40  # -> 0x100
+        cpu4.imem.mem[75] = 32'h00000293;  // 0x12c: addi x5, x0, 0
+        cpu4.imem.mem[76] = 32'hfff30f13;  // 0x130: addi x30, x6, -1
+        cpu4.imem.mem[77] = 32'h03e2d463;  // 0x134: bge x5, x30, 40  # -> 0x15c
+        cpu4.imem.mem[78] = 32'h005f83b3;  // 0x138: add x7, x31, x5
+        cpu4.imem.mem[79] = 32'h01ef8eb3;  // 0x13c: add x29, x31, x30
+        cpu4.imem.mem[80] = 32'h0003ce03;  // 0x140: lbu x28, 0(x7)
+        cpu4.imem.mem[81] = 32'h000ecd03;  // 0x144: lbu x26, 0(x29)
+        cpu4.imem.mem[82] = 32'h01a38023;  // 0x148: sb x26, 0(x7)
+        cpu4.imem.mem[83] = 32'h01ce8023;  // 0x14c: sb x28, 0(x29)
+        cpu4.imem.mem[84] = 32'h00128293;  // 0x150: addi x5, x5, 1
+        cpu4.imem.mem[85] = 32'hffff0f13;  // 0x154: addi x30, x30, -1
+        cpu4.imem.mem[86] = 32'hfddff06f;  // 0x158: jal x0, -36  # -> 0x134
+        cpu4.imem.mem[87] = 32'h00000293;  // 0x15c: addi x5, x0, 0
+        cpu4.imem.mem[88] = 32'h00000d93;  // 0x160: addi x27, x0, 0
+        cpu4.imem.mem[89] = 32'h0062dc63;  // 0x164: bge x5, x6, 24  # -> 0x17c
+        cpu4.imem.mem[90] = 32'h005f83b3;  // 0x168: add x7, x31, x5
+        cpu4.imem.mem[91] = 32'h0003ce03;  // 0x16c: lbu x28, 0(x7)
+        cpu4.imem.mem[92] = 32'h01cd8db3;  // 0x170: add x27, x27, x28
+        cpu4.imem.mem[93] = 32'h00128293;  // 0x174: addi x5, x5, 1
+        cpu4.imem.mem[94] = 32'hfedff06f;  // 0x178: jal x0, -20  # -> 0x164
+        cpu4.imem.mem[95] = 32'h000fac83;  // 0x17c: lw x25, 0(x31)
+        cpu4.imem.mem[96] = 32'h0000006f;  // 0x180: jal x0, 0  # -> 0x180
+    end
 
     reg [31:0] shadow   [0:159];   // program k, register r -> index k*32 + r
     reg [31:0] expected [0:159];

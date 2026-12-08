@@ -54,7 +54,7 @@ Not supported: FENCE, ECALL, EBREAK, CSR and the M/A/F/D extensions. An unknown 
 
 ## Testing
 
-`tb/cpu_tb.v` runs `tb/test_prog.hex` (the listing is in `tb/test_prog.asm`). The program uses every kind of supported instruction except the byte and halfword loads and stores (those are tested by `06_memory_system/tb/data_mem_tb.v` and by the `byte_ops` program in 09_assembler_programs): R-type and I-type ALU operations, shifts, SLT and SLTU, LUI, AUIPC, SW and LW, taken and not-taken branches of all six kinds (forward and backward), a small loop, JAL, JALR (including a target with bit 0 set) and a write to x0.
+`tb/cpu_tb.v` runs a test program that is embedded in the testbench (machine code, with the assembly in the comments). The program uses every kind of supported instruction except the byte and halfword loads and stores (those are tested by `06_memory_system/tb/data_mem_tb.v` and by the `byte_ops` program in 09_assembler_programs): R-type and I-type ALU operations, shifts, SLT and SLTU, LUI, AUIPC, SW and LW, taken and not-taken branches of all six kinds (forward and backward), a small loop, JAL, JALR (including a target with bit 0 set) and a write to x0.
 
 The testbench records every register write the CPU commits in a shadow register file. At the end it compares:
 
@@ -74,7 +74,7 @@ From the repository root in PowerShell:
 .\run_test.bat 08_cpu_single_cycle cpu
 ```
 
-A good run ends with `ALL TESTS PASSED`. The `Not enough words in the file for the requested range [0:1023]` warning is harmless: the program is shorter than the 1024-word instruction memory and the rest is NOPs.
+A good run ends with `ALL TESTS PASSED`.
 
 ## Waveforms (GTKWave)
 
@@ -97,7 +97,7 @@ Run the test first (it creates `08_cpu_single_cycle/sim/cpu.vcd`), then from the
 gtkwave 08_cpu_single_cycle/waves/cpu.gtkw
 ```
 
-`waves/cpu.gtkw` is a ready-made view: fetch, branch/jump control, write-back, ALU, data memory and x1..x31. The instruction signal is shown as assembly text, for example `jal x22, Lj`, using the translate filter `waves/test_prog_filter.txt` (generated from the listing by `tools/mkfilter.py`). To rebuild the view from scratch use the Tcl script instead:
+`waves/cpu.gtkw` is a ready-made view: fetch, branch/jump control, write-back, ALU, data memory and x1..x31. The instruction signal is shown as assembly text, for example `jal x22, Lj`, using the translate filter `waves/test_prog_filter.txt` (it maps each instruction word of the test program to its assembly text). To rebuild the view from scratch use the Tcl script instead:
 
 ```powershell
 gtkwave 08_cpu_single_cycle/sim/cpu.vcd --script 08_cpu_single_cycle/waves/cpu_view.tcl
@@ -113,18 +113,9 @@ Cycle n's instruction is on screen from `25 + 10n` ns to `35 + 10n` ns, and its 
 | `waves/cpu_taken_branch.png` (225-325 ns) | `branch` is high for every branch, `branch_taken` only for the six taken ones, and `next_pc` jumps ahead (0x54 -> 0x5C) when it is. `beq x1, x2, Lx` is not taken, so `pc` continues to 0x88. |
 | `waves/cpu_jal_jalr.png` (325-425 ns) | `jal x22, Lj` writes the link address 0x98 (`pc + 4`). `jalr x28, 0, x27` has ALU result 0xBD but `next_pc` is 0xBC: bit 0 is cleared. |
 
-### Checking the VCD automatically
-
-```powershell
-python 08_cpu_single_cycle/tools/vcd_trace.py 08_cpu_single_cycle/sim/cpu.vcd 08_cpu_single_cycle/tb/test_prog.hex 08_cpu_single_cycle/tb/test_prog.asm
-```
-
-`tools/vcd_trace.py` reads the VCD, takes one row per rising clock edge (sampled 1 ps before the edge, reset released), prints a trace table and compares it with the Python reference simulator `09_assembler_programs/tools/rvsim.py`: the PC / instruction / next-PC sequence, every register write and the final value of all 32 registers. On `test_prog.hex` it reports 57 instructions up to the halt loop, 61 cycles traced, 10 branches taken, 3 not taken, 2 JAL, 2 JALR, and `RESULT: VCD matches the reference simulator`. It exits with 1 if anything differs.
-
 ### Things noticed in the waves
 
 - `rst` used to force only the PC to 0, so instruction 0 was executed again during a reset and could write a register or memory. `reg_write` and `mem_write` are now gated with `~rst` inside the CPU (this also covers `dbg_reg_write` and `bus_write`). `run_test.bat 08_cpu_single_cycle cpu_reset` resets in the middle of a run and checks that nothing is written. (`IoRegs` in 10_computer_io also ignores writes while `rst` is high.)
-- `test_prog.asm` prints some immediates as `@Ljr` (a label reference). This is only how that listing was written; the machine code is correct.
 
 ## Next
 

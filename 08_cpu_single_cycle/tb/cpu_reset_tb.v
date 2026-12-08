@@ -6,9 +6,9 @@
 // Registers start as X, so this has to be tested in the middle of a run, when
 // they hold defined values.
 //
-//   reset_reg_prog.hex   0: addi x1,x0,1   4: addi x1,x0,2   8: jal x0,-8
+//   program A (dutA)     0: addi x1,x0,1   4: addi x1,x0,2   8: jal x0,-8
 //                        reset while x1 == 2; a leaked write at address 0 makes x1 == 1.
-//   reset_mem_prog.hex   0: sw x1,0(x0)    4: addi x1,x0,0x55 8: jal x0,-8
+//   program B (dutB)     0: sw x1,0(x0)    4: addi x1,x0,0x55 8: jal x0,-8
 //                        mem[0] is cleared at reset; a leaked write puts 0x55 back.
 module Rv32iCpuReset_tb;
 
@@ -22,13 +22,27 @@ module Rv32iCpuReset_tb;
     wire        rwA, rwB;
     wire [4:0]  rdA, rdB;
 
-    Rv32iCpu #(.PROGRAM("08_cpu_single_cycle/tb/reset_reg_prog.hex")) dutA(
+    Rv32iCpu dutA(
         .clk(clk), .rst(rst), .dbg_pc(pcA), .dbg_instr(instrA),
         .dbg_reg_write(rwA), .dbg_rd(rdA), .dbg_wb(wbA));
+    // Program 'reset_reg_prog' (3 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        dutA.imem.mem[0] = 32'h00100093;  // 0x00: addi x1, x0, 1
+        dutA.imem.mem[1] = 32'h00200093;  // 0x04: addi x1, x0, 2
+        dutA.imem.mem[2] = 32'hff9ff06f;  // 0x08: jal x0, -8  # -> 0x0
+    end
 
-    Rv32iCpu #(.PROGRAM("08_cpu_single_cycle/tb/reset_mem_prog.hex")) dutB(
+    Rv32iCpu dutB(
         .clk(clk), .rst(rst), .dbg_pc(pcB), .dbg_instr(instrB),
         .dbg_reg_write(rwB), .dbg_rd(rdB), .dbg_wb(wbB));
+    // Program 'reset_mem_prog' (3 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        dutB.imem.mem[0] = 32'h00102023;  // 0x00: sw x1, 0(x0)
+        dutB.imem.mem[1] = 32'h05500093;  // 0x04: addi x1, x0, 85
+        dutB.imem.mem[2] = 32'hff9ff06f;  // 0x08: jal x0, -8  # -> 0x0
+    end
 
     wire [31:0] x1A = dutA.rf.reg_out[1];
     wire [31:0] memB0 = {dutB.dmem.mem[3], dutB.dmem.mem[2], dutB.dmem.mem[1], dutB.dmem.mem[0]};

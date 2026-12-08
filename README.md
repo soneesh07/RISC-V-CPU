@@ -81,9 +81,9 @@ Current results:
 | `10_computer_io addr_decoder` / `io_regs` / `computer` | 82120/82120, 45/45, 4 programs 0 mismatches |
 | `06_memory_system data_mem` | 83/83 checks passed |
 | `05_control_unit main_control` / `control_unit` | 319/319 and 48/48 checks passed |
-| `11_cpu_pipeline verify` | six programs match the single-cycle CPU and `rvsim.py`; pipeline CPI 1.43 (965 instructions in 1382 cycles) |
+| `11_cpu_pipeline verify` | six programs match the single-cycle CPU and the reference values typed into the testbench; pipeline CPI 1.43 (965 instructions in 1382 cycles) |
 
-When a program is loaded you will see a warning like `Not enough words in the file for the requested range [0:1023]`. It is harmless: the program is shorter than the 1024-word instruction memory and the rest is filled with NOPs.
+The test programs are written into the instruction memory by the testbenches themselves (machine code with the assembly in the comments). The rest of the 1024-word instruction memory stays NOP.
 
 ## Design notes
 
