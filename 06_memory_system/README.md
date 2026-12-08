@@ -14,7 +14,7 @@ InstrMem #(WORDS = 1024, ADDR_BITS = 10, INIT_FILE = "")(addr[31:0]) -> instr[31
 ```
 
 - 1024 words (4 KB), combinational read. `addr[1:0]` are ignored because instructions are 4-byte aligned.
-- `INIT_FILE` is a hex file with one 32-bit word per line, loaded with `$readmemh`. This is how a program gets into the CPU.
+- `INIT_FILE` is an optional hex file with one 32-bit word per line, loaded with `$readmemh`. The testbenches in this repository do not use it: they write the program words straight into `imem.mem`.
 - Words that were never loaded, and addresses out of range, read as a NOP (`addi x0, x0, 0` = `0x00000013`).
 
 ## DataMem
@@ -34,14 +34,14 @@ DataMem #(DEPTH = 4096, ADDR_BITS = 12)(clk, mem_read, mem_write, funct3[2:0], a
 
 | Testbench | What it checks |
 |---|---|
-| `instr_mem_tb.v` | One instance loaded by hand and one loaded from `tb/test_prog.hex`: reads at word addresses, unaligned low bits ignored, unwritten word is a NOP, last word, out-of-range is a NOP |
+| `instr_mem_tb.v` | An instance loaded by hand: reads at word addresses, unaligned low bits ignored, unwritten word is a NOP, last word, out-of-range is a NOP |
 | `data_mem_tb.v` (83 checks) | Word access: memory starts at 0, SW then LW, little-endian layout, neighbours untouched, overwrite, `mem_write = 0` and `mem_read = 0`. Byte and halfword access: LB/LBU on all four lanes and LH/LHU on both halves with sign and zero extension (patterns `0x80FF7F01` and `0x80017FFF`), SB on each lane and SH on each half storing only the low 8 / 16 bits with the neighbouring bytes and words untouched, misaligned LH LHU LW SH SW, `mem_read = 0` for all 8 `funct3` values, `mem_write = 0` for all 8, and invalid `funct3` (loads return 0, stores write nothing). I checked that the test fails when I deliberately break the memory (11 different bugs were all caught) |
 
 Each testbench prints `PASS` or `FAIL` per check and a summary line.
 
 ## Running the tests
 
-From the repository root in PowerShell (`instr_mem` loads `06_memory_system/tb/test_prog.hex`, so run it from the root):
+From the repository root in PowerShell:
 
 ```powershell
 .\run_test.bat 06_memory_system instr_mem
