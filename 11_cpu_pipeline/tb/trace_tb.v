@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Part 14, Step 5: pipeline diagram (text version of the waveform check).
-// Runs tb/trace.s on the pipeline and prints, for every cycle, the address of the instruction
+// Runs the embedded trace program on the pipeline and prints, for every cycle, the address of the instruction
 // in each stage ("----" = bubble) and what the hazard logic does in that cycle:
 //   one forwarding (EX/MEM -> EX), one load-use stall, one taken branch (flush).
 // Self-checking: exactly 1 stall and 1 flush, the two wrong-path instructions (0x1c, 0x20)
@@ -14,9 +14,26 @@ module Trace_tb;
     wire [31:0] p_pc, p_instr, p_wb;
     wire        p_rw;
     wire [4:0]  p_rd;
-    Rv32iPipelineCpu #(.PROGRAM("11_cpu_pipeline/tb/trace.hex")) pl(
+    Rv32iPipelineCpu pl(
         .clk(clk), .rst(rst), .dbg_pc(p_pc), .dbg_instr(p_instr),
         .dbg_reg_write(p_rw), .dbg_rd(p_rd), .dbg_wb(p_wb));
+    // Program 'trace' (13 words). The rest of the instruction memory stays NOP.
+    initial begin
+        #1;  // after InstrMem's own initial block has filled the memory with NOPs
+        pl.imem.mem[0] = 32'h10000493;  // 0x00: addi x9, x0, 256
+        pl.imem.mem[1] = 32'h00500093;  // 0x04: addi x1, x0, 5
+        pl.imem.mem[2] = 32'h00108133;  // 0x08: add x2, x1, x1
+        pl.imem.mem[3] = 32'h0024a023;  // 0x0c: sw x2, 0(x9)
+        pl.imem.mem[4] = 32'h0004a183;  // 0x10: lw x3, 0(x9)
+        pl.imem.mem[5] = 32'h00318233;  // 0x14: add x4, x3, x3
+        pl.imem.mem[6] = 32'h00221663;  // 0x18: bne x4, x2, 12  # -> 0x24
+        pl.imem.mem[7] = 32'h00100293;  // 0x1c: addi x5, x0, 1
+        pl.imem.mem[8] = 32'h00200313;  // 0x20: addi x6, x0, 2
+        pl.imem.mem[9] = 32'h00700393;  // 0x24: addi x7, x0, 7
+        pl.imem.mem[10] = 32'h0000006f;  // 0x28: jal x0, 0  # -> 0x28
+        pl.imem.mem[11] = 32'h00000013;  // 0x2c: addi x0, x0, 0
+        pl.imem.mem[12] = 32'h00000013;  // 0x30: addi x0, x0, 0
+    end
 
     // shadow "valid" bits and addresses for the MEM and WB stages (those stages do not carry the pc)
     reg        id_v = 0, ex_v = 0, mem_v = 0, wb_v = 0;

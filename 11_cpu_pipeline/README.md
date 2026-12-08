@@ -9,13 +9,13 @@ Status: **Steps 0-5 done**. Part 14 is complete.
 memory reloaded and data memory cleared between programs). For every program it checks:
 
 1. all 32 registers and all 4096 data-memory bytes: pipeline == single-cycle CPU;
-2. final registers and data memory == the expected values typed into `verify_tb.v`, which come from the Python
-   reference simulator `rvsim.py` run on the same programs (the pipeline's committed register writes are replayed
+2. final registers and data memory == the expected values typed into `verify_tb.v`, which were computed with an
+   external RISC-V reference simulator running the same programs (the pipeline's committed register writes are replayed
    into a shadow register file so registers a program never writes count as 0);
 3. the whole sequence of committed register writes (rd, value) == the single-cycle CPU's, so the wrong path never
    commits and nothing is lost;
 4. the counts measured in the RTL (instructions, taken branches/jumps = flushes, load-use stalls) == the counts
-   counted from the `rvsim.py` instruction trace, which shares no code with the RTL;
+   counted from the reference's instruction trace, which shares no code with the RTL;
 5. pipeline cycles == `I + S + 2T + 4`.
 
 Run: `.\run_test.bat 11_cpu_pipeline verify` (about 20 s). Result: **PASS, all six programs match**.
@@ -48,7 +48,7 @@ Mutation check (not part of the test, done once by hand): `verify` was run on de
 RTL and failed each time: no flush, flush of IF/ID only, no load-use stall, and no MEM/WB forwarding of `rs1`.
 The test is therefore able to catch these bugs.
 
-Pipeline diagram (`.\run_test.bat 11_cpu_pipeline trace`, program `tb/trace.s`, self-checking: 1 stall, 1 flush,
+Pipeline diagram (`.\run_test.bat 11_cpu_pipeline trace`, embedded trace program, self-checking: 1 stall, 1 flush,
 the wrong-path instructions at 0x1c and 0x20 never reach WB). This text diagram stands in for the GTKWave check
 of one forwarding, one stall and one flush. Each column is the address of the instruction in that stage and
 `----` is a bubble:
@@ -83,7 +83,7 @@ Not done: GTKWave screenshots (optional in the plan) and a pipelined version of 
 
 Branches and jumps resolve in EX (predict not-taken). A taken branch, JAL or JALR redirects the PC and
 flushes IF/ID and ID/EX, a 2-cycle penalty. Flush wins over stall.
-Test: `branch` (program `tb/branch.s`: all six branch types, backward loop, JAL, JALR, load then branch,
+Test: `branch` (embedded program: all six branch types, backward loop, JAL, JALR, load then branch,
 load then JALR; 12 flushes and 2 stalls counted; wrong-path register writes, stores and jumps never commit).
 Run: `.\run_test.bat 11_cpu_pipeline branch`.
 With a 2-cycle flush, a jump target never needs EX/MEM forwarding of PC + 4; it gets the link value
@@ -96,7 +96,7 @@ a register the instruction in ID really reads. LUI, AUIPC and JAL read no regist
 read rs2, so there are no false stalls. On a stall PC and IF/ID are held and a bubble (all controls 0) goes into
 ID/EX; the load then reaches MEM/WB and forwarding supplies the value, so the penalty is exactly 1 cycle.
 A stall cannot coincide with a branch/jump redirect (a stall needs a load in EX).
-Tests: `hazard` (program `tb/hazard.s`: load-use on rs1, rs2, store data and address, chained loads, load into x0,
+Tests: `hazard` (embedded program: load-use on rs1, rs2, store data and address, chained loads, load into x0,
 no stall with one instruction between, no false stall on LUI; 6 stall cycles counted exactly; registers and
 memory equal to the single-cycle CPU) and `hazard_unit` (exhaustive, 262144 vectors).
 Run: `.\run_test.bat 11_cpu_pipeline hazard` and `... hazard_unit`.
@@ -109,8 +109,7 @@ Tests: `forwarding` and `forwarding_unit` pass; `pipeline_basic` still passes.
 
 ## Step 1: pipeline registers
 
-Files: `src/rv32i_pipeline_cpu.v` (`Rv32iPipelineCpu`), `tb/pipeline_basic.s` / `.hex` (test program),
-`tb/pipeline_basic_tb.v` (test). Run: `.\run_test.bat 11_cpu_pipeline pipeline_basic`.
+Files: `src/rv32i_pipeline_cpu.v` (`Rv32iPipelineCpu`), `tb/pipeline_basic_tb.v` (test, with the test program embedded). Run: `.\run_test.bat 11_cpu_pipeline pipeline_basic`.
 
 - Four pipeline registers (IF/ID, ID/EX, EX/MEM, MEM/WB) carry the data and the control signals.
 - Branches and jumps are resolved in EX and redirect the PC, but there is **no flush yet**, so the two
@@ -119,7 +118,7 @@ Files: `src/rv32i_pipeline_cpu.v` (`Rv32iPipelineCpu`), `tb/pipeline_basic.s` / 
   only 4 or more instructions after the producer. The test program has 3 nops between dependent
   instructions. `stall` and `flush` are wires tied to 0 for Steps 3 and 4.
 - The test runs the program on the single-cycle CPU and on the pipeline at once and compares all
-  registers and all data-memory bytes, and also checks them against values from `rvsim.py`
+  registers and all data-memory bytes, and also checks them against values from the external reference
   (reference: 58 instructions, halts at `pc = 0xec`).
 - Expected on a pass: `PASS: ... pipeline matches single-cycle CPU and reference`.
 
@@ -136,7 +135,7 @@ Stages: IF -> ID -> EX -> MEM -> WB
 | 2 | Forwarding (EX/MEM and MEM/WB into EX, WB to ID bypass) | dependent ALU chains correct, no stall |
 | 3 | Hazard detection and stalling (load-use) | load followed by use correct, exactly 1 stall |
 | 4 | Branch handling (resolve in EX, predict not-taken, flush) | branches and jumps correct, wrong path never commits |
-| 5 | Verification and CPI comparison | all programs match single-cycle and the Python reference (done: `verify`, `trace`) |
+| 5 | Verification and CPI comparison | all programs match single-cycle and the reference values (done: `verify`, `trace`) |
 
 Rules: one step at a time, a step is finished only when its test passes, one commit per step.
 
