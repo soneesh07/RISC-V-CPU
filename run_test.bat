@@ -277,6 +277,8 @@ if /I "%MODULE%"=="forwarding_unit" set "TOP=ForwardingUnit_tb"
 if /I "%MODULE%"=="hazard" set "TOP=Hazard_tb"
 if /I "%MODULE%"=="hazard_unit" set "TOP=HazardUnit_tb"
 if /I "%MODULE%"=="branch" set "TOP=Branch_tb"
+if /I "%MODULE%"=="verify" set "TOP=Verify_tb"
+if /I "%MODULE%"=="trace" set "TOP=Trace_tb"
 if not exist "%TB%" goto missing_testbench
 if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
 echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
@@ -354,5 +356,7 @@ echo          run_test.bat 11_cpu_pipeline forwarding
 echo          run_test.bat 11_cpu_pipeline forwarding_unit
 echo          run_test.bat 11_cpu_pipeline hazard
 echo          run_test.bat 11_cpu_pipeline hazard_unit
+echo          run_test.bat 11_cpu_pipeline verify
+echo          run_test.bat 11_cpu_pipeline trace
 echo          run_test.bat 11_cpu_pipeline branch
 exit /b 1

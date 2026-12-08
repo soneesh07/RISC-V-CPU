@@ -1,6 +1,84 @@
 # 11_cpu_pipeline: 5-stage pipelined RV32I CPU (optional Part 14)
 
-Status: **Steps 0-4 done**. Step 5 not started.
+Status: **Steps 0-5 done**. Part 14 is complete.
+
+## Step 5: verification and CPI comparison
+
+`tb/verify_tb.v` (`Verify_tb`) runs six programs (`test_prog`, `fib`, `sum_array`, `mul`, `bubble_sort`,
+`byte_ops`), one after the other, on the single-cycle CPU and on the pipeline side by side (reset, instruction
+memory reloaded and data memory cleared between programs). For every program it checks:
+
+1. all 32 registers and all 4096 data-memory bytes: pipeline == single-cycle CPU;
+2. final registers and data memory == the Python reference simulator `rvsim.py` (files in `tb/ref/`, made by
+   `tools/gen_reference.py`; the pipeline's committed register writes are replayed into a shadow register file so
+   registers a program never writes count as 0);
+3. the whole sequence of committed register writes (rd, value) == the single-cycle CPU's, so the wrong path never
+   commits and nothing is lost;
+4. the counts measured in the RTL (instructions, taken branches/jumps = flushes, load-use stalls) == the counts
+   derived from the `rvsim.py` instruction trace, which shares no code with the RTL;
+5. pipeline cycles == `I + S + 2T + 4`.
+
+Run: `.\run_test.bat 11_cpu_pipeline verify` (about 20 s). Result: **PASS, all six programs match**.
+
+Cycles are counted from the first cycle after reset until the final `j done` has retired from WB (this includes the
+4 cycles of pipeline fill). The final `j done` counts as 1 instruction, which is how the instruction counts in the
+baseline table were made. Its own redirect is not counted as a flush: the program is finished when it retires.
+`fib` ends with a backward branch, so its halt address is fetched on the wrong path; the test therefore
+detects the end as "`j done` is in EX" (a flushed instruction never reaches EX), not as "halt address fetched".
+
+| Program | Instructions I | Load-use stalls S | Flushes T (taken branches + jumps) | Single-cycle cycles | Single-cycle CPI | Pipeline cycles | Pipeline CPI | (I + S + 2T + 4) / I |
+|---|---|---|---|---|---|---|---|---|
+| test_prog | 57 | 0 | 13 | 57 | 1.000 | 87 | 1.526 | 1.526 |
+| fib | 84 | 0 | 10 | 84 | 1.000 | 108 | 1.286 | 1.286 |
+| sum_array | 81 | 8 | 12 | 81 | 1.000 | 117 | 1.444 | 1.444 |
+| mul | 110 | 0 | 25 | 110 | 1.000 | 164 | 1.491 | 1.491 |
+| bubble_sort | 252 | 28 | 42 | 252 | 1.000 | 368 | 1.460 | 1.460 |
+| byte_ops | 381 | 37 | 58 | 381 | 1.000 | 538 | 1.412 | 1.412 |
+| **all six** | 965 | 73 | 160 | 965 | 1.000 | 1382 | **1.432** | |
+
+Reading the table: the pipeline needs 1382 cycles where the single-cycle CPU needs 965 (CPI 1.43 instead of 1.00).
+The extra 417 cycles are 320 from flushes (160 taken branches/jumps x 2), 73 from load-use stalls and 24 from
+pipeline fill (4 per program). Flushes dominate: 16.6% of all executed instructions are taken branches or jumps,
+and each costs 2 cycles under the predict-not-taken policy. Forwarding removes every other data hazard, so only
+the load-use case stalls. This simulation has no gate delays, so it shows the cycle cost only. The reason to
+pipeline is a shorter clock period (each stage does less work per cycle), which is **not measured here**, so
+no speedup is claimed.
+
+Mutation check (not part of the test, done once by hand): `verify` was run on deliberately broken copies of the
+RTL and failed each time: no flush, flush of IF/ID only, no load-use stall, and no MEM/WB forwarding of `rs1`.
+The test is therefore able to catch these bugs.
+
+Pipeline diagram (`.\run_test.bat 11_cpu_pipeline trace`, program `tb/trace.s`, self-checking: 1 stall, 1 flush,
+the wrong-path instructions at 0x1c and 0x20 never reach WB). This text diagram stands in for the GTKWave check
+of one forwarding, one stall and one flush. Each column is the address of the instruction in that stage and
+`----` is a bubble:
+
+```text
+cycle   IF    ID    EX    MEM   WB    event
+   0   000  ----  ----  ----  ----   
+   1   004  000  ----  ----  ----   
+   2   008  004  000  ----  ----   
+   3   00c  008  004  000  ----   
+   4   010  00c  008  004  000   forward EX/MEM -> EX
+   5   014  010  00c  008  004   forward EX/MEM -> EX
+   6   018  014  010  00c  008   STALL: load-use, hold IF/ID, bubble to EX
+   7   018  014  ----  010  00c   
+   8   01c  018  014  ----  010   forward MEM/WB -> EX
+   9   020  01c  018  014  ----   FLUSH: taken branch/jump in EX, kill IF and ID
+  10   024  ----  ----  018  014   
+  11   028  024  ----  ----  018   
+  12   02c  028  024  ----  ----   
+  13   030  02c  028  024  ----   j halt in EX: end of program
+PASS: 1 forwarding shown, 1 load-use stall, 1 flush, wrong path (0x1c, 0x20) never reaches WB
+```
+
+- Cycles 4-5: forwarding from EX/MEM into EX (`add x2` takes x1, `sw` takes x2 as store data).
+- Cycle 6: the `lw` (0x10) is in EX and its consumer (0x14) is in ID, so PC and IF/ID are held and a bubble goes
+  into EX. In cycle 8 the consumer is in EX and takes x3 from MEM/WB.
+- Cycle 9: the taken `bne` (0x18) is in EX; the instructions at 0x1c and 0x20 are killed and fetch continues at 0x24.
+
+Not done: GTKWave screenshots (optional in the plan) and a pipelined version of the `10_computer_io` computer (optional).
+The reference files can be regenerated with `python 11_cpu_pipeline/tools/gen_reference.py` from the repo root.
 
 ## Step 4: branch handling
 
@@ -59,7 +137,7 @@ Stages: IF -> ID -> EX -> MEM -> WB
 | 2 | Forwarding (EX/MEM and MEM/WB into EX, WB to ID bypass) | dependent ALU chains correct, no stall |
 | 3 | Hazard detection and stalling (load-use) | load followed by use correct, exactly 1 stall |
 | 4 | Branch handling (resolve in EX, predict not-taken, flush) | branches and jumps correct, wrong path never commits |
-| 5 | Verification and CPI comparison | all programs match single-cycle and the Python reference |
+| 5 | Verification and CPI comparison | all programs match single-cycle and the Python reference (done: `verify`, `trace`) |
 
 Rules: one step at a time, a step is finished only when its test passes, one commit per step.
 
@@ -71,16 +149,16 @@ Reused modules (not rewritten): `PC`, `InstrMem`, `InstrDecoder`, `ImmGen`, `Con
 The single-cycle CPU completes one instruction per clock cycle, so cycles = instructions
 and CPI = 1.00 by construction. The instruction counts below are the numbers printed by
 the existing tests (`09_assembler_programs programs`, `10_computer_io computer`, run on
-2026-12-07, all passing). The pipeline columns are filled in during Step 5, not before.
+2026-12-07, all passing). The pipeline columns were filled in by Step 5 (`verify`).
 
 | Program | Test | Instructions | Single-cycle CPI | Pipeline cycles | Pipeline CPI |
 |---|---|---|---|---|---|
-| fib | `09_assembler_programs programs` | 84 | 1.00 | TBD | TBD |
-| sum_array | `09_assembler_programs programs` | 81 | 1.00 | TBD | TBD |
-| mul | `09_assembler_programs programs` | 110 | 1.00 | TBD | TBD |
-| bubble_sort | `09_assembler_programs programs` | 252 | 1.00 | TBD | TBD |
-| byte_ops | `09_assembler_programs programs` | 381 | 1.00 | TBD | TBD |
-| test_prog | `08_cpu_single_cycle cpu` | 57 (to the halt loop, from the 08 README) | 1.00 | TBD | TBD |
+| fib | `09_assembler_programs programs` | 84 | 1.00 | 108 | 1.286 |
+| sum_array | `09_assembler_programs programs` | 81 | 1.00 | 117 | 1.444 |
+| mul | `09_assembler_programs programs` | 110 | 1.00 | 164 | 1.491 |
+| bubble_sort | `09_assembler_programs programs` | 252 | 1.00 | 368 | 1.460 |
+| byte_ops | `09_assembler_programs programs` | 381 | 1.00 | 538 | 1.412 |
+| test_prog | `08_cpu_single_cycle cpu` | 57 (to the halt loop, from the 08 README) | 1.00 | 87 | 1.526 |
 
 Optional extras for the pipelined computer (only if wanted): `led_count` 39, `switch_echo` 25,
 `hello` 104, `map_probe` 42 instructions (from `10_computer_io computer`).
@@ -97,5 +175,5 @@ Optional extras for the pipelined computer (only if wanted): `led_count` 39, `sw
 
 ## Sanity check for Step 5
 
-Pipeline cycles should be close to
-`instructions + load-use stalls + 2 x (taken branches + jumps) + 4` (pipeline fill).
+Pipeline cycles = `instructions + load-use stalls + 2 x (taken branches + jumps) + 4` (pipeline fill).
+`verify` checks that this holds exactly for every program (see the Step 5 table above).
