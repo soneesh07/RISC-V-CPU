@@ -9,13 +9,13 @@ Status: **Steps 0-5 done**. Part 14 is complete.
 memory reloaded and data memory cleared between programs). For every program it checks:
 
 1. all 32 registers and all 4096 data-memory bytes: pipeline == single-cycle CPU;
-2. final registers and data memory == the Python reference simulator `rvsim.py` (files in `tb/ref/`, made by
-   `tools/gen_reference.py`; the pipeline's committed register writes are replayed into a shadow register file so
-   registers a program never writes count as 0);
+2. final registers and data memory == the expected values typed into `verify_tb.v`, which come from the Python
+   reference simulator `rvsim.py` run on the same programs (the pipeline's committed register writes are replayed
+   into a shadow register file so registers a program never writes count as 0);
 3. the whole sequence of committed register writes (rd, value) == the single-cycle CPU's, so the wrong path never
    commits and nothing is lost;
 4. the counts measured in the RTL (instructions, taken branches/jumps = flushes, load-use stalls) == the counts
-   derived from the `rvsim.py` instruction trace, which shares no code with the RTL;
+   counted from the `rvsim.py` instruction trace, which shares no code with the RTL;
 5. pipeline cycles == `I + S + 2T + 4`.
 
 Run: `.\run_test.bat 11_cpu_pipeline verify` (about 20 s). Result: **PASS, all six programs match**.
@@ -78,7 +78,6 @@ PASS: 1 forwarding shown, 1 load-use stall, 1 flush, wrong path (0x1c, 0x20) nev
 - Cycle 9: the taken `bne` (0x18) is in EX; the instructions at 0x1c and 0x20 are killed and fetch continues at 0x24.
 
 Not done: GTKWave screenshots (optional in the plan) and a pipelined version of the `10_computer_io` computer (optional).
-The reference files can be regenerated with `python 11_cpu_pipeline/tools/gen_reference.py` from the repo root.
 
 ## Step 4: branch handling
 
