@@ -93,7 +93,7 @@ The test programs are written into the instruction memory by the testbenches the
 - 10_computer_io puts an address decoder between the CPU and the memories: RAM at `0x0`, I/O registers at `0x10000000`, everything else unmapped (reads 0, writes ignored). The I/O registers take word access only.
 - Branches use a separate `PC + immediate` adder, because the ALU is busy comparing the two registers.
 - SUB reuses the ALU's adder (`a + ~b + 1`), which is why the adder has a carry-in.
-- Every module has a self-checking testbench, and the CPU is checked against expected values from an external RV32I reference (not in this repository).
+- Every module has a self-checking testbench. The program tests compare against expected values computed with an external RISC-V reference, which is not part of this repository.
 
 ## Roadmap
 
