@@ -17,6 +17,8 @@ Rv32iCpu --data bus--> AddrDecoder
 
 The instruction memory is not on this bus: it is a separate memory inside the CPU that the PC reads directly (a Harvard design, as in the earlier projects). So a program can not read its own code with a load.
 
+The pipelined CPU can be put behind the same bus: see `Rv32iPipelineComputer` in [`11_cpu_pipeline`](../11_cpu_pipeline/README.md).
+
 ## Memory map (data side)
 
 | Address | What | Access |
