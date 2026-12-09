@@ -26,6 +26,10 @@ Rv32iCpu #(PROGRAM = "", EXT_BUS = 0) (clk, rst, bus_rdata)
 
 ## Datapath
 
+![Single-cycle RV32I datapath: PC, InstrMem, decoder and control, Regfile, ALU, DataMem, write-back and the next-PC loop](docs/single_cycle_datapath.png)
+
+Vector version: [`docs/single_cycle_datapath.svg`](docs/single_cycle_datapath.svg). The same flow as text:
+
 ```text
 PC -> InstrMem -> InstrDecoder -> ControlUnit -> control signals
                        |             ImmGen

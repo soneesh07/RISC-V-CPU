@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 690" width="1100" height="690" font-family="DejaVu Sans, Verdana, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Pipeline hazards: forwarding, load-use stall and branch flush</title><desc id="d">Three timing diagrams of the 5-stage pipeline: forwarding with no stall, a load-use hazard with one stall cycle, and a taken branch that flushes two instructions.</desc>
+<defs><marker id="m_data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m_ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker><marker id="m_fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="m_redir" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="m_stall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="m_flush" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+<rect width="1100" height="690" fill="#ffffff"/>
+<text x="20" y="28" font-size="15" text-anchor="start" fill="#0f172a" font-weight="bold">1. Forwarding: no stall</text>
+<text x="258" y="50" font-size="11" text-anchor="end" fill="#64748b">cycle</text>
+<text x="305.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">1</text>
+<text x="375.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">2</text>
+<text x="445.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">3</text>
+<text x="515.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">4</text>
+<text x="585.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">5</text>
+<text x="655.0" y="50" font-size="11" text-anchor="middle" fill="#64748b">6</text>
+<text x="258" y="77.0" font-size="12" text-anchor="end" fill="#0f172a">add x2, x1, x1</text>
+<rect x="273" y="60" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="305.0" y="77.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="343" y="60" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="77.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="413" y="60" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="445.0" y="77.0" font-size="12" text-anchor="middle" fill="#0f172a">EX</text>
+<rect x="483" y="60" width="64" height="26" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+<text x="515.0" y="77.0" font-size="12" text-anchor="middle" fill="#064e3b">MEM</text>
+<rect x="553" y="60" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="585.0" y="77.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="258" y="107.0" font-size="12" text-anchor="end" fill="#0f172a">sw  x2, 0(x9)</text>
+<rect x="343" y="90" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="107.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="413" y="90" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="445.0" y="107.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="483" y="90" width="64" height="26" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+<text x="515.0" y="107.0" font-size="12" text-anchor="middle" fill="#064e3b">EX</text>
+<rect x="553" y="90" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="585.0" y="107.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="623" y="90" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="655.0" y="107.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="20" y="136" font-size="12" text-anchor="start" fill="#059669">add produces x2 in EX (cycle 3). In cycle 4 it sits in EX/MEM and is forwarded (green) into the sw's EX stage.</text>
+<text x="20" y="153" font-size="12" text-anchor="start" fill="#059669">The sw does not wait for add's write-back (cycle 5). Penalty: 0 cycles.</text>
+<text x="20" y="194" font-size="15" text-anchor="start" fill="#0f172a" font-weight="bold">2. Load-use hazard: 1 stall cycle</text>
+<text x="258" y="216" font-size="11" text-anchor="end" fill="#64748b">cycle</text>
+<text x="305.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">1</text>
+<text x="375.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">2</text>
+<text x="445.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">3</text>
+<text x="515.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">4</text>
+<text x="585.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">5</text>
+<text x="655.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">6</text>
+<text x="725.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">7</text>
+<text x="795.0" y="216" font-size="11" text-anchor="middle" fill="#64748b">8</text>
+<text x="258" y="243.0" font-size="12" text-anchor="end" fill="#0f172a">lw  x3, 0(x9)</text>
+<rect x="273" y="226" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="305.0" y="243.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="343" y="226" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="243.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="413" y="226" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="445.0" y="243.0" font-size="12" text-anchor="middle" fill="#0f172a">EX</text>
+<rect x="483" y="226" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="515.0" y="243.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="553" y="226" width="64" height="26" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+<text x="585.0" y="243.0" font-size="12" text-anchor="middle" fill="#064e3b">WB</text>
+<text x="258" y="273.0" font-size="12" text-anchor="end" fill="#0f172a">add x4, x3, x3</text>
+<rect x="343" y="256" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="273.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="413" y="256" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="445.0" y="273.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="483" y="256" width="64" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.4" />
+<text x="515.0" y="273.0" font-size="12" text-anchor="middle" fill="#78350f">ID</text>
+<rect x="553" y="256" width="64" height="26" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+<text x="585.0" y="273.0" font-size="12" text-anchor="middle" fill="#064e3b">EX</text>
+<rect x="623" y="256" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="655.0" y="273.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="693" y="256" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="725.0" y="273.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="258" y="303.0" font-size="12" text-anchor="end" fill="#0f172a">next instruction</text>
+<rect x="413" y="286" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="445.0" y="303.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="483" y="286" width="64" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.4" />
+<text x="515.0" y="303.0" font-size="12" text-anchor="middle" fill="#78350f">IF</text>
+<rect x="553" y="286" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="585.0" y="303.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="623" y="286" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="655.0" y="303.0" font-size="12" text-anchor="middle" fill="#0f172a">EX</text>
+<rect x="693" y="286" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="725.0" y="303.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="763" y="286" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="795.0" y="303.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="258" y="333.0" font-size="12" text-anchor="end" fill="#0f172a">(bubble)</text>
+<rect x="483" y="316" width="64" height="26" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" />
+<text x="515.0" y="333.0" font-size="12" text-anchor="middle" fill="#64748b">EX</text>
+<rect x="553" y="316" width="64" height="26" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" />
+<text x="585.0" y="333.0" font-size="12" text-anchor="middle" fill="#64748b">MEM</text>
+<rect x="623" y="316" width="64" height="26" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" />
+<text x="655.0" y="333.0" font-size="12" text-anchor="middle" fill="#64748b">WB</text>
+<text x="20" y="362" font-size="12" text-anchor="start" fill="#d97706">Cycle 3: the lw is in EX and add is in ID needs x3. HazardUnit sets stall: PC and IF/ID hold for one extra cycle (amber), a bubble enters EX.</text>
+<text x="20" y="379" font-size="12" text-anchor="start" fill="#d97706">Cycle 5: the lw is in WB and its data is forwarded MEM/WB → EX (green) into add. Exactly 1 cycle is lost.</text>
+<text x="20" y="420" font-size="15" text-anchor="start" fill="#0f172a" font-weight="bold">3. Taken branch (predict not-taken): 2 flushed, 2-cycle penalty</text>
+<text x="258" y="442" font-size="11" text-anchor="end" fill="#64748b">cycle</text>
+<text x="305.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">1</text>
+<text x="375.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">2</text>
+<text x="445.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">3</text>
+<text x="515.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">4</text>
+<text x="585.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">5</text>
+<text x="655.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">6</text>
+<text x="725.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">7</text>
+<text x="795.0" y="442" font-size="11" text-anchor="middle" fill="#64748b">8</text>
+<text x="258" y="469.0" font-size="12" text-anchor="end" fill="#0f172a">beq x1, x2, target</text>
+<rect x="273" y="452" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="305.0" y="469.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="343" y="452" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="469.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="413" y="452" width="64" height="26" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.4" />
+<text x="445.0" y="469.0" font-size="12" text-anchor="middle" fill="#1e3a8a">EX</text>
+<rect x="483" y="452" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="515.0" y="469.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="553" y="452" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="585.0" y="469.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="258" y="499.0" font-size="12" text-anchor="end" fill="#0f172a">i+1  (wrong path)</text>
+<rect x="343" y="482" width="64" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" />
+<text x="375.0" y="499.0" font-size="12" text-anchor="middle" fill="#7f1d1d">IF</text>
+<rect x="413" y="482" width="64" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" />
+<text x="445.0" y="499.0" font-size="12" text-anchor="middle" fill="#7f1d1d">ID</text>
+<text x="258" y="529.0" font-size="12" text-anchor="end" fill="#0f172a">i+2  (wrong path)</text>
+<rect x="413" y="512" width="64" height="26" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" />
+<text x="445.0" y="529.0" font-size="12" text-anchor="middle" fill="#7f1d1d">IF</text>
+<text x="258" y="559.0" font-size="12" text-anchor="end" fill="#0f172a">target instruction</text>
+<rect x="483" y="542" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="515.0" y="559.0" font-size="12" text-anchor="middle" fill="#0f172a">IF</text>
+<rect x="553" y="542" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="585.0" y="559.0" font-size="12" text-anchor="middle" fill="#0f172a">ID</text>
+<rect x="623" y="542" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="655.0" y="559.0" font-size="12" text-anchor="middle" fill="#0f172a">EX</text>
+<rect x="693" y="542" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="725.0" y="559.0" font-size="12" text-anchor="middle" fill="#0f172a">MEM</text>
+<rect x="763" y="542" width="64" height="26" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="795.0" y="559.0" font-size="12" text-anchor="middle" fill="#0f172a">WB</text>
+<text x="20" y="588" font-size="12" text-anchor="start" fill="#dc2626">Cycle 3: the branch is resolved in EX and taken. redirect = 1: the two younger instructions (i+1 in ID, i+2 in IF) are flushed (red),</text>
+<text x="20" y="605" font-size="12" text-anchor="start" fill="#dc2626">and PC loads the target, which is fetched in cycle 4. The flushed instructions never reach MEM or WB, so nothing wrong is committed.</text>
+<text x="20" y="622" font-size="12" text-anchor="start" fill="#dc2626">JAL and JALR are handled the same way (always redirect). A branch that is not taken costs nothing.</text>
+<text x="1090" y="28" font-size="1" text-anchor="middle" fill="#0f172a"></text>
+<rect x="20" y="650" width="22" height="16" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="50" y="663" font-size="11" text-anchor="start" fill="#0f172a">instruction in a stage</text>
+<rect x="230" y="650" width="22" height="16" rx="3" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+<text x="260" y="663" font-size="11" text-anchor="start" fill="#0f172a">result forwarded</text>
+<rect x="398" y="650" width="22" height="16" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.4" />
+<text x="428" y="663" font-size="11" text-anchor="start" fill="#0f172a">held by stall</text>
+<rect x="545" y="650" width="22" height="16" rx="3" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" />
+<text x="575" y="663" font-size="11" text-anchor="start" fill="#0f172a">flushed (wrong path)</text>
+<rect x="741" y="650" width="22" height="16" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.4" />
+<text x="771" y="663" font-size="11" text-anchor="start" fill="#0f172a">branch resolved</text>
+<rect x="902" y="650" width="22" height="16" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" />
+<text x="932" y="663" font-size="11" text-anchor="start" fill="#0f172a">bubble</text>
+</svg>
