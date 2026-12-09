@@ -153,12 +153,24 @@ gtkwave 11_cpu_pipeline/waves/branch.gtkw
 
 Conditional branches, 65-225 ns: `beq` (0x14), `blt` (0x28), `bge` (0x38) and `bgeu` (0x44) are taken and each flushes two instructions; `bne` (0x20) and `bltu` (0x34) are not taken and cost nothing. The flushes start at 95, 145, 185 and 215 ns.
 
-![GTKWave: taken and not-taken conditional branches](waves/branch_cond_flush.png)
+![GTKWave: taken and not-taken conditional branches, first half](waves/branch_cond_flush_a.png)
+
+![GTKWave: taken and not-taken conditional branches, second half](waves/branch_cond_flush_b.png)
+
+[Full-width screenshot](waves/branch_cond_flush.png)
 
 JAL, JALR and a load-use stall before a branch, 435-595 ns: `jal` (0x64) flushes at 445 ns, `jalr` (0x7c) at 505 ns, then `lw` (0x8c) followed by `beq` (0x90) stalls at 545 ns and the branch flushes at 565 ns.
 
-![GTKWave: JAL, JALR and a load-use stall before a branch](waves/branch_jal_jalr_stall.png)
+![GTKWave: JAL, JALR and a load-use stall before a branch, first half](waves/branch_jal_jalr_stall_a.png)
+
+![GTKWave: JAL, JALR and a load-use stall before a branch, second half](waves/branch_jal_jalr_stall_b.png)
+
+[Full-width screenshot](waves/branch_jal_jalr_stall.png)
 
 A JALR whose target register was just loaded, 595-755 ns: `lw x13` (0xa8) followed by `jalr` (0xac) stalls at 625 ns, the `jalr` flushes at 645 ns and `jal` (0xb8) at 675 ns. The program ends in the `jal x0, 0` halt loop at 0xc8, which keeps redirecting to itself; the test stops counting when it first reaches EX.
 
-![GTKWave: load then JALR, a JAL, and the halt loop](waves/branch_jalr_load_halt.png)
+![GTKWave: load then JALR, a JAL, and the halt loop, first half](waves/branch_jalr_load_halt_a.png)
+
+![GTKWave: load then JALR, a JAL, and the halt loop, second half](waves/branch_jalr_load_halt_b.png)
+
+[Full-width screenshot](waves/branch_jalr_load_halt.png)
