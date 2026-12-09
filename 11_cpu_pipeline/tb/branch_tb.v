@@ -142,6 +142,28 @@ module Branch_tb;
         pl.imem.mem[52] = 32'hff9ff06f;  // 0xd0: jal x0, -8  # -> 0xc8
     end
 
+    // Waveform output for GTKWave (view: 11_cpu_pipeline/waves/branch.gtkw). Depth 2 dumps the testbench and the
+    // top-level wires and registers of both CPUs. w_if ... w_wb are the instruction address in each pipeline stage
+    // (ffffffff = bubble).
+    initial begin
+        $dumpfile("11_cpu_pipeline/sim/branch.vcd");
+        $dumpvars(2, Branch_tb);
+    end
+    reg        id_v = 0, ex_v = 0, mem_v = 0, wb_v = 0;
+    reg [31:0] mem_pc = 0, wb_pc = 0;
+    always @(posedge clk) begin
+        if (rst || pl.flush) id_v <= 1'b0;
+        else if (!pl.stall)  id_v <= 1'b1;
+        ex_v   <= !(rst || pl.flush || pl.stall) && id_v;
+        mem_v  <= ex_v;   mem_pc <= pl.id_ex_pc;
+        wb_v   <= mem_v;  wb_pc  <= mem_pc;
+    end
+    wire [31:0] w_if  = p_pc;
+    wire [31:0] w_id  = id_v  ? pl.if_id_pc : 32'hffffffff;
+    wire [31:0] w_ex  = ex_v  ? pl.id_ex_pc : 32'hffffffff;
+    wire [31:0] w_mem = mem_v ? mem_pc      : 32'hffffffff;
+    wire [31:0] w_wb  = wb_v  ? wb_pc       : 32'hffffffff;
+
     // count stalls and flushes until the halt loop first reaches EX
     reg done = 0;
     always @(negedge clk) if (!rst && !done) begin

@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 750" width="1500" height="750" font-family="DejaVu Sans, Verdana, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">5-stage pipelined RV32I datapath</title><desc id="d">IF, ID, EX, MEM and WB stages separated by the IF/ID, ID/EX, EX/MEM and MEM/WB pipeline registers, with forwarding, a load-use hazard unit and branch flushing.</desc>
+<defs><marker id="m_data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m_ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker><marker id="m_fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="m_redir" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="m_stall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="m_flush" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+<rect width="1500" height="750" fill="#ffffff"/>
+<rect x="20" y="20" width="230" height="680" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="135.0" y="690" font-size="17" text-anchor="middle" fill="#475569" font-weight="bold">IF</text>
+<rect x="290" y="20" width="320" height="680" rx="8" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />
+<text x="450.0" y="690" font-size="17" text-anchor="middle" fill="#475569" font-weight="bold">ID</text>
+<rect x="650" y="20" width="390" height="680" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="845.0" y="690" font-size="17" text-anchor="middle" fill="#475569" font-weight="bold">EX</text>
+<rect x="1080" y="20" width="170" height="680" rx="8" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />
+<text x="1165.0" y="690" font-size="17" text-anchor="middle" fill="#475569" font-weight="bold">MEM</text>
+<rect x="1290" y="20" width="190" height="680" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="1385.0" y="690" font-size="17" text-anchor="middle" fill="#475569" font-weight="bold">WB</text>
+<rect x="258" y="128" width="24" height="440" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.4" />
+<text x="275.0" y="348.0" font-size="14" text-anchor="middle" fill="#0f172a" font-weight="bold" transform="rotate(-90 275.0 348.0)">IF/ID</text>
+<rect x="618" y="128" width="24" height="440" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.4" />
+<text x="635.0" y="348.0" font-size="14" text-anchor="middle" fill="#0f172a" font-weight="bold" transform="rotate(-90 635.0 348.0)">ID/EX</text>
+<rect x="1048" y="128" width="24" height="440" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.4" />
+<text x="1065.0" y="348.0" font-size="14" text-anchor="middle" fill="#0f172a" font-weight="bold" transform="rotate(-90 1065.0 348.0)">EX/MEM</text>
+<rect x="1258" y="128" width="24" height="440" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.4" />
+<text x="1275.0" y="348.0" font-size="14" text-anchor="middle" fill="#0f172a" font-weight="bold" transform="rotate(-90 1275.0 348.0)">MEM/WB</text>
+<rect x="28" y="250" width="34" height="80" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="45.0" y="294.2" font-size="12" text-anchor="middle" fill="#0f172a">mux</text>
+<rect x="80" y="270" width="56" height="40" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="108.0" y="294.9" font-size="14" text-anchor="middle" fill="#0f172a">PC</text>
+<rect x="150" y="262" width="92" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="196.0" y="294.55" font-size="13" text-anchor="middle" fill="#0f172a">InstrMem</text>
+<rect x="60" y="356" width="80" height="32" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="100.0" y="376.55" font-size="13" text-anchor="middle" fill="#0f172a">PC + 4</text>
+<polyline points="62,290 80,290" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="136,290 150,290" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<circle cx="146" cy="290" r="3" fill="#1e293b"/>
+<polyline points="146,290 146,372 140,372" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="60,372 45,372 45,330" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="242,290 258,290" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<circle cx="146" cy="236" r="3" fill="#1e293b"/>
+<polyline points="146,290 146,236 258,236" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="206" y="230" font-size="10" text-anchor="middle" fill="#334155">pc</text>
+<rect x="305" y="196" width="140" height="58" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="221.55" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="bold">InstrDecoder</text>
+<text x="375.0" y="237.55" font-size="13" text-anchor="middle" fill="#0f172a">ControlUnit</text>
+<polyline points="282,225 305,225" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<rect x="305" y="300" width="140" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="341.2" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="bold">Regfile</text>
+<text x="375.0" y="356.2" font-size="12" text-anchor="middle" fill="#0f172a">read rs1, rs2</text>
+<text x="375.0" y="371.2" font-size="12" text-anchor="middle" fill="#0f172a">write rd (from WB)</text>
+<polyline points="370,254 370,300" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="378" y="282" font-size="10" text-anchor="start" fill="#334155">rs1, rs2</text>
+<rect x="305" y="440" width="140" height="44" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="375.0" y="466.55" font-size="13" text-anchor="middle" fill="#0f172a">ImmGen</text>
+<circle cx="270" cy="225" r="3" fill="#1e293b"/>
+<polyline points="270,225 270,462 305,462" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="445,462 618,462" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="530" y="456" font-size="10" text-anchor="middle" fill="#334155">imm</text>
+<polyline points="445,225 618,225" fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#m_ctl)"/>
+<text x="532" y="217" font-size="10" text-anchor="middle" fill="#64748b">control signals</text>
+<rect x="470" y="320" width="70" height="80" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+<text x="505.0" y="356.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">WB→ID</text>
+<text x="505.0" y="370.85" font-size="11" text-anchor="middle" fill="#0f172a">bypass</text>
+<polyline points="445,336 470,336" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="445,384 470,384" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="540,342 618,342" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="580" y="336" font-size="10" text-anchor="middle" fill="#334155">rs1_data</text>
+<polyline points="540,392 618,392" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="580" y="386" font-size="10" text-anchor="middle" fill="#334155">rs2_data</text>
+<polyline points="282,520 618,520" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="450" y="514" font-size="10" text-anchor="middle" fill="#334155">pc  (passed down the pipeline)</text>
+<rect x="330" y="36" width="230" height="32" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.4" />
+<text x="445.0" y="56.2" font-size="12" text-anchor="middle" fill="#0f172a">HazardUnit  (load-use)</text>
+<polyline points="420,196 420,68" fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#m_ctl)"/>
+<text x="428" y="175" font-size="10" text-anchor="start" fill="#64748b">opcode, rs1, rs2</text>
+<polyline points="618,150 545,150 545,68" fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#m_ctl)"/>
+<text x="552" y="142" font-size="10" text-anchor="start" fill="#64748b">id_ex_rd, mem_read</text>
+<polyline points="330,52 108,52 108,270" fill="none" stroke="#d97706" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_stall)"/>
+<circle cx="264" cy="52" r="3" fill="#d97706"/>
+<polyline points="264,52 264,128" fill="none" stroke="#d97706" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_stall)"/>
+<polyline points="560,52 624,52 624,128" fill="none" stroke="#d97706" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_stall)"/>
+<text x="190" y="46" font-size="10" text-anchor="middle" fill="#d97706">stall: hold PC and IF/ID, bubble into ID/EX</text>
+<polyline points="1033,196 1033,84 276,84 276,128" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_flush)"/>
+<circle cx="636" cy="84" r="3" fill="#dc2626"/>
+<polyline points="636,84 636,128" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_flush)"/>
+<text x="850" y="79" font-size="10" text-anchor="middle" fill="#dc2626">flush = redirect: bubble into IF/ID and ID/EX (the 2 younger instructions)</text>
+<polyline points="1025,196 1025,114 45,114 45,250" fill="none" stroke="#2563eb" stroke-width="1.7" marker-end="url(#m_redir)"/>
+<text x="560" y="109" font-size="10" text-anchor="middle" fill="#2563eb">redirect_pc into the PC mux when redirect = 1  (taken branch / JAL / JALR, resolved in EX)</text>
+<rect x="706" y="296" width="34" height="72" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+<text x="723.0" y="328.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">fwd</text>
+<text x="723.0" y="342.85" font-size="11" text-anchor="middle" fill="#0f172a">A</text>
+<rect x="706" y="396" width="34" height="72" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+<text x="723.0" y="428.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">fwd</text>
+<text x="723.0" y="442.85" font-size="11" text-anchor="middle" fill="#0f172a">B</text>
+<rect x="780" y="296" width="40" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="800.0" y="328.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">A</text>
+<text x="800.0" y="342.85" font-size="11" text-anchor="middle" fill="#0f172a">sel</text>
+<rect x="780" y="396" width="40" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="800.0" y="428.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">B</text>
+<text x="800.0" y="442.85" font-size="11" text-anchor="middle" fill="#0f172a">sel</text>
+<rect x="850" y="318" width="80" height="130" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="890.0" y="387.9" font-size="14" text-anchor="middle" fill="#0f172a">Alu32</text>
+<polyline points="642,316 706,316" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="642,412 706,412" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="740,332 780,332" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="740,432 780,432" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="820,332 850,350" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="820,432 850,416" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="642,160 800,160 800,296" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<circle cx="800" cy="160" r="3" fill="#1e293b"/>
+<polyline points="800,160 985,160 985,196" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="720" y="154" font-size="10" text-anchor="middle" fill="#334155">pc</text>
+<text x="890" y="154" font-size="10" text-anchor="middle" fill="#334155">pc, imm</text>
+<text x="808" y="288" font-size="10" text-anchor="start" fill="#334155">pc / 0</text>
+<polyline points="642,486 800,486 800,468" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="806" y="482" font-size="10" text-anchor="start" fill="#334155">imm</text>
+<circle cx="752" cy="432" r="3" fill="#1e293b"/>
+<polyline points="752,432 752,505 1048,505" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="940" y="499" font-size="10" text-anchor="middle" fill="#334155">rs2 (store data)</text>
+<rect x="836" y="196" width="92" height="44" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="882.0" y="222.2" font-size="12" text-anchor="middle" fill="#0f172a">BranchCond</text>
+<rect x="968" y="196" width="72" height="44" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="1004.0" y="222.55" font-size="13" text-anchor="middle" fill="#0f172a">NextPc</text>
+<polyline points="870,318 870,240" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="876" y="292" font-size="10" text-anchor="start" fill="#334155">zero, lsb</text>
+<polyline points="928,218 968,218" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="948" y="212" font-size="10" text-anchor="middle" fill="#334155">taken</text>
+<polyline points="910,318 910,285 1005,285 1005,240" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="955" y="279" font-size="10" text-anchor="middle" fill="#334155">alu_out</text>
+<polyline points="930,383 1048,383" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="990" y="376" font-size="10" text-anchor="middle" fill="#334155">alu_out</text>
+<polyline points="1048,545 660,545 660,336 706,336" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<circle cx="660" cy="432" r="3" fill="#059669"/>
+<polyline points="660,432 706,432" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<text x="860" y="539" font-size="10" text-anchor="middle" fill="#059669">EX/MEM value (alu_out, or PC + 4 for JAL/JALR)</text>
+<circle cx="676" cy="590" r="3" fill="#059669"/>
+<polyline points="676,590 676,351 706,351" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<circle cx="676" cy="447" r="3" fill="#059669"/>
+<polyline points="676,447 706,447" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<rect x="706" y="618" width="300" height="40" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+<text x="856.0" y="642.2" font-size="12" text-anchor="middle" fill="#0f172a">ForwardingUnit  (forward_a, forward_b)</text>
+<polyline points="768,618 768,280 723,280 723,296" fill="none" stroke="#059669" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_fwd)"/>
+<circle cx="768" cy="490" r="3" fill="#059669"/>
+<polyline points="768,490 723,490 723,468" fill="none" stroke="#059669" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m_fwd)"/>
+<text x="850" y="636" font-size="10" text-anchor="middle" fill="#0f172a"></text>
+<text x="1010" y="633" font-size="10" text-anchor="start" fill="#059669">selects, for each ALU input,</text>
+<text x="1010" y="646" font-size="10" text-anchor="start" fill="#059669">ID/EX, EX/MEM or MEM/WB</text>
+<rect x="1105" y="330" width="120" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="1165.0" y="381.55" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="bold">DataMem</text>
+<text x="1165.0" y="397.55" font-size="13" text-anchor="middle" fill="#0f172a">funct3 = size</text>
+<polyline points="1072,383 1105,370" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1090" y="362" font-size="10" text-anchor="middle" fill="#334155">addr</text>
+<polyline points="1072,505 1090,505 1090,420 1105,420" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1100" y="454" font-size="10" text-anchor="middle" fill="#334155">wdata</text>
+<polyline points="1225,385 1258,385" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1241" y="370" font-size="10" text-anchor="middle" fill="#334155">mem_rdata</text>
+<circle cx="1090" cy="383" r="3" fill="#1e293b"/>
+<polyline points="1090,383 1090,470 1258,470" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1175" y="464" font-size="10" text-anchor="middle" fill="#334155">alu_out</text>
+<polyline points="1072,525 1258,525" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1165" y="519" font-size="10" text-anchor="middle" fill="#334155">pc + 4</text>
+<rect x="1330" y="370" width="50" height="160" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4" />
+<text x="1355.0" y="446.85" font-size="11" text-anchor="middle" fill="#0f172a" font-weight="bold">result</text>
+<text x="1355.0" y="460.85" font-size="11" text-anchor="middle" fill="#0f172a">mux</text>
+<polyline points="1282,385 1330,400" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="1282,470 1330,450" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<polyline points="1282,525 1330,500" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1355" y="552" font-size="10" text-anchor="middle" fill="#334155">result_src:</text>
+<text x="1355" y="565" font-size="10" text-anchor="middle" fill="#334155">ALU / memory / PC+4</text>
+<polyline points="1380,450 1420,450 1420,590 370,590 370,404" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="1000" y="584" font-size="11" text-anchor="middle" fill="#334155">wb_data  (written to Regfile in WB)</text>
+<circle cx="505" cy="590" r="3" fill="#059669"/>
+<polyline points="505,590 505,400" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<text x="1480" y="728" font-size="11" text-anchor="end" fill="#64748b">control signals (gray) travel with each instruction through all four pipeline registers</text>
+<polyline points="40,724 80,724" fill="none" stroke="#1e293b" stroke-width="1.7" marker-end="url(#m_data)"/>
+<text x="88" y="728" font-size="11" text-anchor="start" fill="#0f172a">data</text>
+<polyline points="146,724 186,724" fill="none" stroke="#2563eb" stroke-width="1.7" marker-end="url(#m_redir)"/>
+<text x="194" y="728" font-size="11" text-anchor="start" fill="#0f172a">redirect_pc</text>
+<polyline points="301,724 341,724" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#m_fwd)"/>
+<text x="349" y="728" font-size="11" text-anchor="start" fill="#0f172a">forwarding</text>
+<polyline points="449,724 489,724" fill="none" stroke="#d97706" stroke-width="1.7" marker-end="url(#m_stall)"/>
+<text x="497" y="728" font-size="11" text-anchor="start" fill="#0f172a">stall (hold)</text>
+<polyline points="611,724 651,724" fill="none" stroke="#dc2626" stroke-width="1.7" marker-end="url(#m_flush)"/>
+<text x="659" y="728" font-size="11" text-anchor="start" fill="#0f172a">flush (bubble)</text>
+<polyline points="787,724 827,724" fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#m_ctl)"/>
+<text x="835" y="728" font-size="11" text-anchor="start" fill="#0f172a">control</text>
+</svg>

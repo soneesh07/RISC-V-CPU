@@ -1,0 +1,57 @@
+[*]
+[*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
+[*]
+[dumpfile] "11_cpu_pipeline/sim/branch.vcd"
+[timestart] 0
+[size] 1800 900
+[pos] -1 -1
+*-16.649897 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 273
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 401
+@200
+---- clock / reset ---
+@28
+Branch_tb.clk
+Branch_tb.rst
+@200
+---- instruction in each stage (X = wrong path, T/N = branch taken / not taken, bubble = ffffffff) ---
+@2022
+^1 11_cpu_pipeline/waves/branch_pc_filter.txt
+Branch_tb.w_if[31:0]
+@2022
+^1 11_cpu_pipeline/waves/branch_pc_filter.txt
+Branch_tb.w_id[31:0]
+@2022
+^1 11_cpu_pipeline/waves/branch_pc_filter.txt
+Branch_tb.w_ex[31:0]
+@2022
+^1 11_cpu_pipeline/waves/branch_pc_filter.txt
+Branch_tb.w_mem[31:0]
+@2022
+^1 11_cpu_pipeline/waves/branch_pc_filter.txt
+Branch_tb.w_wb[31:0]
+@200
+---- branch / jump resolution and hazard control ---
+@28
+Branch_tb.pl.ex_branch_taken
+Branch_tb.pl.id_ex_jump
+Branch_tb.pl.id_ex_jalr
+Branch_tb.pl.redirect
+Branch_tb.pl.flush
+Branch_tb.pl.stall
+@200
+---- redirect target (PC loaded when a branch/jump is taken) ---
+@22
+Branch_tb.pl.redirect_pc[31:0]
+@200
+---- write-back (register write committed in WB) ---
+@28
+Branch_tb.p_rw
+@24
+Branch_tb.p_rd[4:0]
+@22
+Branch_tb.p_wb[31:0]
+[pattern_trace] 1
+[pattern_trace] 0

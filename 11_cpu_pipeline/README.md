@@ -21,6 +21,16 @@ A stall cannot coincide with a branch/jump redirect (a stall needs a load in EX)
 
 Limit: data memory is internal only, so there is no pipelined version of the `10_computer_io` computer.
 
+## Diagrams
+
+Datapath ([`docs/pipeline_datapath.svg`](docs/pipeline_datapath.svg)): the five stages, the four pipeline registers, the forwarding paths and the stall, flush and redirect controls.
+
+![5-stage pipeline datapath](docs/pipeline_datapath.png)
+
+Timing of the three hazard cases ([`docs/pipeline_hazards.svg`](docs/pipeline_hazards.svg)): forwarding (no penalty), a load-use stall (1 cycle) and a taken branch (2 cycles).
+
+![Pipeline hazards: forwarding, load-use stall and branch flush](docs/pipeline_hazards.png)
+
 ## Tests
 
 Run from the repository root: `.\run_test.bat 11_cpu_pipeline <name>`.
@@ -30,7 +40,7 @@ Run from the repository root: `.\run_test.bat 11_cpu_pipeline <name>`.
 | `pipeline_basic` | Pipeline registers: a program with spaced dependencies matches the single-cycle CPU |
 | `forwarding`, `forwarding_unit` | Dependent instructions and the forwarding unit |
 | `hazard`, `hazard_unit` | Load-use cases (6 stall cycles counted exactly) and the hazard unit (exhaustive, 262144 vectors) |
-| `branch` | All six branch types, JAL, JALR; 12 flushes and 2 stalls; the wrong path never commits |
+| `branch` | All six branch types, JAL, JALR; 12 flushes and 2 stalls; the wrong path never commits. Also writes `sim/branch.vcd` (waveforms below) |
 | `verify` | Six programs against the single-cycle CPU and the reference values |
 | `trace` | Cycle-by-cycle diagram of forwarding, a stall and a flush |
 
@@ -129,3 +139,26 @@ Cycle n of the text diagram is on screen from `25 + 10n` ns to `35 + 10n` ns: fo
 (65-85 ns), the load-use stall in cycle 6 (85-95 ns) and the flush in cycle 9 (115-125 ns).
 
 ![GTKWave: forwarding, load-use stall and flush in the 5-stage pipeline (trace program)](waves/pipeline_trace.png)
+
+### Waveforms of the branch test
+
+`branch` also writes `11_cpu_pipeline/sim/branch.vcd` (`$dumpvars` depth 2, like `trace`). Run it, then from the repository root:
+
+```powershell
+.\run_test.bat 11_cpu_pipeline branch
+gtkwave 11_cpu_pipeline/waves/branch.gtkw
+```
+
+`waves/branch.gtkw` shows the instruction in each stage (`w_if` ... `w_wb`), `ex_branch_taken`, `id_ex_jump`, `id_ex_jalr`, `redirect`, `flush`, `stall`, `redirect_pc` and the register write committed in WB. `waves/branch_pc_filter.txt` is the translate filter for the stage addresses: `X` marks a wrong-path instruction, `T` / `N` mark a branch that is taken / not taken, and `ffffffff` is a bubble. The loop branch `bne` at 0x60 is taken three times and not taken once (at 435 ns), so it has no `T` / `N` mark: read `ex_branch_taken`. Cycle n starts at `25 + 10n` ns. The wrong-path instructions (`X`) appear in `w_if` and `w_id` but never in `w_ex`, `w_mem` or `w_wb`.
+
+Conditional branches, 65-225 ns: `beq` (0x14), `blt` (0x28), `bge` (0x38) and `bgeu` (0x44) are taken and each flushes two instructions; `bne` (0x20) and `bltu` (0x34) are not taken and cost nothing. The flushes start at 95, 145, 185 and 215 ns.
+
+![GTKWave: taken and not-taken conditional branches](waves/branch_cond_flush.png)
+
+JAL, JALR and a load-use stall before a branch, 435-595 ns: `jal` (0x64) flushes at 445 ns, `jalr` (0x7c) at 505 ns, then `lw` (0x8c) followed by `beq` (0x90) stalls at 545 ns and the branch flushes at 565 ns.
+
+![GTKWave: JAL, JALR and a load-use stall before a branch](waves/branch_jal_jalr_stall.png)
+
+A JALR whose target register was just loaded, 595-755 ns: `lw x13` (0xa8) followed by `jalr` (0xac) stalls at 625 ns, the `jalr` flushes at 645 ns and `jal` (0xb8) at 675 ns. The program ends in the `jal x0, 0` halt loop at 0xc8, which keeps redirecting to itself; the test stops counting when it first reaches EX.
+
+![GTKWave: load then JALR, a JAL, and the halt loop](waves/branch_jalr_load_halt.png)
