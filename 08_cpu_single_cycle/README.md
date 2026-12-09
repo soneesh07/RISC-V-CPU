@@ -135,8 +135,6 @@ JAL and JALR (link address, and bit 0 cleared in the JALR target):
 
 ![GTKWave: JAL and JALR, 325-425 ns](waves/cpu_jal_jalr.png)
 
-The title bar in these screenshots shows `Project8`, the folder's old name.
-
 ### Things noticed in the waves
 
 - `rst` used to force only the PC to 0, so instruction 0 was executed again during a reset and could write a register or memory. `reg_write` and `mem_write` are now gated with `~rst` inside the CPU (this also covers `dbg_reg_write` and `bus_write`). `run_test.bat 08_cpu_single_cycle cpu_reset` resets in the middle of a run and checks that nothing is written. (`IoRegs` in 10_computer_io also ignores writes while `rst` is high.)
