@@ -25,9 +25,15 @@
 //
 // The dbg_pc / dbg_instr outputs show the instruction being FETCHED; dbg_reg_write,
 // dbg_rd and dbg_wb show the register write being committed in WB this cycle.
-// Data memory is the internal DataMem only (no external bus yet).
+// Data memory: by default (EXT_BUS = 0) the CPU uses its own DataMem and behaves as
+// before. With EXT_BUS = 1 the data accesses of the MEM stage go out on the bus_* ports
+// and bus_rdata comes back from outside (11_cpu_pipeline/src/pipeline_computer.v: memory
+// map, RAM and I/O); the internal DataMem is then switched off. The bus_* outputs are
+// always driven. Same bus as the single-cycle CPU, but the access belongs to the
+// instruction in MEM, so it is one or more cycles after the instruction was fetched.
 module Rv32iPipelineCpu #(
-    parameter PROGRAM = ""          // optional $readmemh file for instruction memory
+    parameter PROGRAM = "",         // optional $readmemh file for instruction memory
+    parameter EXT_BUS = 0           // 1 = data accesses use the bus_* ports
 )(
     input  wire        clk,
     input  wire        rst,
@@ -36,7 +42,15 @@ module Rv32iPipelineCpu #(
     output wire [31:0] dbg_instr,
     output wire        dbg_reg_write,
     output wire [4:0]  dbg_rd,
-    output wire [31:0] dbg_wb
+    output wire [31:0] dbg_wb,
+
+    // data bus (used when EXT_BUS = 1)
+    output wire [31:0] bus_addr,
+    output wire [31:0] bus_wdata,
+    output wire [2:0]  bus_funct3,
+    output wire        bus_read,
+    output wire        bus_write,
+    input  wire [31:0] bus_rdata
 );
 
     localparam [31:0] NOP = 32'h00000013;       // addi x0, x0, 0
@@ -245,12 +259,26 @@ module Rv32iPipelineCpu #(
 
     // ======================= MEM =======================
     // funct3 (carried from the instruction) selects the size: LB/LH/LW/LBU/LHU, SB/SH/SW
-    wire [31:0] mem_rdata;
+    wire [31:0] mem_rdata, dmem_rdata;
 
-    DataMem dmem(.clk(clk), .mem_read(ex_mem_mem_read),
-                 .mem_write(ex_mem_mem_write & ~rst),
+    // EXT_BUS is a 32-bit parameter; this 1-bit flag keeps the expressions below 1 bit wide
+    localparam USE_BUS = (EXT_BUS != 0);
+
+    wire mem_write_en = ex_mem_mem_write & ~rst;
+
+    // the internal memory is switched off when the data bus is external
+    DataMem dmem(.clk(clk), .mem_read(ex_mem_mem_read & ~USE_BUS),
+                 .mem_write(mem_write_en & ~USE_BUS),
                  .funct3(ex_mem_funct3), .addr(ex_mem_alu_out),
-                 .write_data(ex_mem_rs2_data), .read_data(mem_rdata));
+                 .write_data(ex_mem_rs2_data), .read_data(dmem_rdata));
+
+    assign bus_addr   = ex_mem_alu_out;
+    assign bus_wdata  = ex_mem_rs2_data;
+    assign bus_funct3 = ex_mem_funct3;
+    assign bus_read   = ex_mem_mem_read;
+    assign bus_write  = mem_write_en;
+
+    assign mem_rdata = USE_BUS ? bus_rdata : dmem_rdata;
 
     // ------------------- MEM/WB -------------------
     reg [31:0] mem_wb_alu_out, mem_wb_mem_rdata, mem_wb_pc_plus4;

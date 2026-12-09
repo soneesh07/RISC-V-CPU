@@ -18,7 +18,7 @@ An RV32I processor in Verilog, built from logic gates upwards: a single-cycle CP
 | [`08_cpu_single_cycle/`](08_cpu_single_cycle/README.md) | The single-cycle CPU (`Rv32iCpu`) |
 | [`09_test_programs/`](09_test_programs/README.md) | Running real programs on the CPU |
 | [`10_computer_io/`](10_computer_io/README.md) | Memory map, RAM and memory-mapped I/O: a complete computer |
-| [`11_cpu_pipeline/`](11_cpu_pipeline/README.md) | 5-stage pipelined CPU (`Rv32iPipelineCpu`) with forwarding, load-use stalls and branch flushing, verified against the single-cycle CPU, with a CPI comparison |
+| [`11_cpu_pipeline/`](11_cpu_pipeline/README.md) | 5-stage pipelined CPU (`Rv32iPipelineCpu`) with forwarding, load-use stalls and branch flushing, verified against the single-cycle CPU, with a CPI comparison, and a pipelined version of the computer with memory-mapped I/O |
 
 Every folder has its own README with the modules, how they work, and how to run their tests.
 
@@ -64,7 +64,7 @@ Each folder README lists its test names.
 
 ## Limits
 
-Data accesses must be aligned. The pipeline has no external I/O bus.
+Data accesses must be aligned.
 
 ## License
 

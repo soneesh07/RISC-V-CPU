@@ -278,6 +278,7 @@ if /I "%MODULE%"=="hazard_unit" set "TOP=HazardUnit_tb"
 if /I "%MODULE%"=="branch" set "TOP=Branch_tb"
 if /I "%MODULE%"=="verify" set "TOP=Verify_tb"
 if /I "%MODULE%"=="trace" set "TOP=Trace_tb"
+if /I "%MODULE%"=="computer" set "TOP=PipelineComputer_tb"
 if not exist "%TB%" goto missing_testbench
 if not exist "%SIM_DIR%" mkdir "%SIM_DIR%"
 echo [%TIME%] Compiling %MODULE% with the full CPU dependency list...
@@ -295,6 +296,8 @@ iverilog -g2012 -s "%TOP%" -o "%OUTPUT%" ^
     06_memory_system\src\*.v ^
     07_branch_nextpc\src\*.v ^
     08_cpu_single_cycle\src\*.v ^
+    10_computer_io\src\addr_decoder.v ^
+    10_computer_io\src\io_regs.v ^
     11_cpu_pipeline\src\*.v ^
     "%TB%"
 if errorlevel 1 goto compile_failed
@@ -353,4 +356,5 @@ echo          run_test.bat 11_cpu_pipeline hazard_unit
 echo          run_test.bat 11_cpu_pipeline verify
 echo          run_test.bat 11_cpu_pipeline trace
 echo          run_test.bat 11_cpu_pipeline branch
+echo          run_test.bat 11_cpu_pipeline computer
 exit /b 1

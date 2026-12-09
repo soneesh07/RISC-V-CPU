@@ -19,7 +19,7 @@ A stall cannot coincide with a branch/jump redirect (a stall needs a load in EX)
 - Branches and jumps: resolved in EX, predict not-taken. A taken branch, JAL or JALR redirects the PC and flushes IF/ID and ID/EX (2-cycle penalty). Flush wins over stall.
 - Reused modules: `PC`, `InstrMem`, `InstrDecoder`, `ImmGen`, `ControlUnit`, `Regfile`, `Alu32`, `BranchCond`, `NextPc`, `DataMem`.
 
-Limit: data memory is internal only, so there is no pipelined version of the `10_computer_io` computer.
+By default data memory is internal. With `EXT_BUS = 1` the data accesses go out on a bus instead, which is how the pipelined computer below is built.
 
 ## Diagrams
 
@@ -43,6 +43,39 @@ Run from the repository root: `.\run_test.bat 11_cpu_pipeline <name>`.
 | `branch` | All six branch types, JAL, JALR; 12 flushes and 2 stalls; the wrong path never commits. Also writes `sim/branch.vcd` (waveforms below) |
 | `verify` | Six programs against the single-cycle CPU and the reference values |
 | `trace` | Cycle-by-cycle diagram of forwarding, a stall and a flush |
+| `computer` | The pipelined computer: the four `10_computer_io` programs with the same results (see below) |
+
+## Pipelined computer (memory map and I/O)
+
+`Rv32iPipelineCpu` has the same `EXT_BUS` parameter and `bus_*` ports as the single-cycle CPU. With the default
+`EXT_BUS = 0` it uses its own `DataMem`, exactly as before, so the tests above are unchanged. With `EXT_BUS = 1` the
+MEM stage drives `bus_addr`, `bus_wdata`, `bus_funct3`, `bus_read` and `bus_write`, `bus_rdata` is the read data coming
+back, and the internal `DataMem` is switched off.
+
+`src/pipeline_computer.v` (`Rv32iPipelineComputer`) puts that CPU behind the address decoder, RAM and I/O block of
+[`10_computer_io`](../10_computer_io/README.md) (`AddrDecoder` and `IoRegs`, used unchanged, so the memory map is the one
+described there). It has the same ports and internal names as `Rv32iComputer`.
+
+```text
+                          +--> RAM  (DataMem, 4 KB)
+Rv32iPipelineCpu --bus--> AddrDecoder
+(EXT_BUS = 1)             +--> I/O block (IoRegs): LED, SWITCH, CONSOLE
+                          +--> anything else: unmapped
+```
+
+Timing is the only thing that changes. A load or store reaches the bus when it is in the MEM stage, so it happens
+after the instruction was fetched, and an I/O store reaches the LED register at the end of that cycle. Only an
+instruction that has passed EX can reach the bus, so a wrong-path instruction never touches I/O. A load from `SWITCH`
+or the LED register that is followed by a dependent instruction costs the usual one stall cycle.
+
+`tb/computer_tb.v` (`PipelineComputer_tb`) runs the same four programs as `10_computer_io/tb/computer_tb.v`
+(`led_count`, `switch_echo`, `hello`, `map_probe`) on four `Rv32iPipelineComputer` instances, with the same expected
+values (computed with the external reference, see the 10 README). Per program it checks all 32 registers, the RAM
+words, the final LED value, the ordered log of LED and CONSOLE writes, the number of SWITCH reads, and that the CPU's
+own `DataMem` stayed unused. Two checks differ from the single-cycle test. The pipeline needs more cycles, so 400 are
+simulated instead of 114. And its fetch address in the final `j done` loop cycles through done, done + 4 and done + 8
+(the two younger instructions are fetched and flushed each time), so the final-PC check accepts those three addresses.
+No CPI is measured for these four programs.
 
 ## Verification and CPI
 

@@ -16,7 +16,7 @@ for tb in [0-9]*/tb/*_tb.v; do
     07_*) src="07_branch_nextpc/src/*.v" ;;
     08_*|09_*) src="$CPU 08_cpu_single_cycle/src/*.v" ;;
     10_*) src="$CPU 08_cpu_single_cycle/src/*.v 10_computer_io/src/*.v" ;;
-    11_*) src="$CPU 08_cpu_single_cycle/src/*.v 11_cpu_pipeline/src/*.v" ;;
+    11_*) src="$CPU 08_cpu_single_cycle/src/*.v 10_computer_io/src/addr_decoder.v 10_computer_io/src/io_regs.v 11_cpu_pipeline/src/*.v" ;;
   esac
   mkdir -p "${tb%%/*}/sim"
   top=$(sed -n 's/^[[:space:]]*module[[:space:]]\+\([A-Za-z0-9_]*\).*/\1/p' "$tb" | head -1)
