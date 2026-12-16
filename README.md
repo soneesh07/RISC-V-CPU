@@ -46,15 +46,15 @@ The next PC is `PC + 4`, or `PC + imm` for a taken branch or JAL, or `(rs1 + imm
 ### The 5-stage pipeline
 
 ```mermaid
-flowchart LR
-  IF["IF<br/>fetch"] --> ID["ID<br/>decode, register read"]
-  ID --> EX["EX<br/>ALU, branch"]
-  EX --> MEM["MEM<br/>data memory"]
-  MEM --> WB["WB<br/>write back"]
+flowchart TB
+  IF["IF: fetch"] --> ID["ID: decode, register read"]
+  ID --> EX["EX: ALU, branch"]
+  EX --> MEM["MEM: data memory"]
+  MEM --> WB["WB: write back"]
   MEM -. "forwarding" .-> EX
   WB -. "forwarding" .-> EX
   ID -. "load-use stall" .-> IF
-  EX -. "taken branch / jump: flush and redirect PC" .-> IF
+  EX -. "taken branch or jump: flush, redirect PC" .-> IF
 ```
 
 Forwarding passes results from later stages back to the ALU inputs, a load followed by a dependent instruction stalls the front of the pipeline, and a taken branch or jump flushes the instructions fetched after it. Datapath and hazard details are in [`11_cpu_pipeline/`](11_cpu_pipeline/README.md).
