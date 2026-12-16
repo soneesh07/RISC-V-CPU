@@ -4,6 +4,17 @@
 
 An RV32I processor in Verilog, built from logic gates upwards: a single-cycle CPU, a small computer with memory-mapped I/O, and a 5-stage pipelined version. It starts from the Nand2Tetris digital-design projects (1-3) and is verified in simulation only.
 
+## At a glance
+
+| | |
+|---|---|
+| ISA | RV32I, 37 base instructions (see below) |
+| Built from | a NAND gate upwards (Nand2Tetris projects 1-3), 54 RTL modules |
+| Versions | single-cycle CPU, memory-mapped I/O computer, 5-stage pipelined CPU |
+| Pipeline | forwarding, load-use stalls, branch flushing |
+| Pipeline vs single-cycle | same results on 6 programs; CPI 1.43 vs 1.00 |
+| Verification | 60 self-checking testbenches in Icarus Verilog, run by GitHub Actions CI |
+
 ## Folders
 
 | Folder | What's in it |
@@ -32,7 +43,25 @@ PC -> Instruction Memory -> Decoder / Immediate Generator / Control Unit
 
 The next PC is `PC + 4`, or `PC + imm` for a taken branch or JAL, or `(rs1 + imm) & ~1` for JALR.
 
+### The 5-stage pipeline
+
+```mermaid
+flowchart LR
+  IF["IF<br/>fetch"] --> ID["ID<br/>decode, register read"]
+  ID --> EX["EX<br/>ALU, branch"]
+  EX --> MEM["MEM<br/>data memory"]
+  MEM --> WB["WB<br/>write back"]
+  MEM -. "forwarding" .-> EX
+  WB -. "forwarding" .-> EX
+  ID -. "load-use stall" .-> IF
+  EX -. "taken branch / jump: flush and redirect PC" .-> IF
+```
+
+Forwarding passes results from later stages back to the ALU inputs, a load followed by a dependent instruction stalls the front of the pipeline, and a taken branch or jump flushes the instructions fetched after it. Datapath and hazard details are in [`11_cpu_pipeline/`](11_cpu_pipeline/README.md).
+
 ## Supported instructions
+
+37 base instructions:
 
 | Group | Instructions |
 |---|---|
@@ -47,7 +76,7 @@ Not supported yet: FENCE, ECALL, EBREAK, CSR instructions, and the M/A/F/D exten
 
 ## Results
 
-- The single-cycle CPU runs five test programs and its end-to-end test correctly.
+- The single-cycle CPU runs its test programs and its end-to-end test correctly.
 - The pipeline matches it on six programs, with a CPI of 1.43 against 1.00. Clock period has not been measured, so no speedup is claimed.
 - Expected values for the program tests came from an external RISC-V reference that is not in this repository.
 
@@ -62,9 +91,11 @@ Install [Icarus Verilog](https://steveicarus.github.io/iverilog/). From the repo
 
 Each folder README lists its test names.
 
-## Limits
+## Known limitations
 
-Data accesses must be aligned.
+- Verified in simulation only: no FPGA run, and no clock-period or timing measurement, so no frequency or speedup figure is claimed.
+- Data accesses must be aligned.
+- Instructions not supported: FENCE, ECALL, EBREAK, CSR, and the M/A/F/D extensions.
 
 ## License
 
